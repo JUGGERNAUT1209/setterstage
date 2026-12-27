@@ -1,6 +1,8 @@
-# Setter Stage
+# Setter Stage: a 3D animation studio and Claude animation skill
 
 **Direct a film in 3D, pick how it is drawn, press one button.** Fifteen film styles, three starter films to take apart, and a whole MP4 made on your own computer without credits. When you want AI frames and clips, the same shots drive them.
+
+Use it by hand, or as an **animation skill** for Claude and other AI agents: ask for a film, and the agent stages, directs and cuts 3D animation in the app while you watch. [How to set it up](#work-with-an-agent).
 
 ![One shot of a starter film drawn in all fifteen film styles](docs/styles.jpg)
 
@@ -192,8 +194,10 @@ Left/right come from the shot's current 3D layout. If you moved the camera or th
 
 Any AI agent or app that supports MCP can work on the project that is open: Claude, or another one. Setter Stage does everything without one, too.
 
+- **As a Claude Code animation skill:** start Setter Stage, then open its folder in Claude Code and allow the `setterstage` server when it asks. The skill and the connection are already in the folder.
+- **ChatGPT and Codex:** not tested. The ChatGPT website cannot use it, because it only connects to servers on the internet and this one runs on your computer. OpenAI's guide says Codex and the ChatGPT desktop app can start local MCP servers, so the setup below may work there.
 - **Connect:** press the sparkles button (top right), copy the setup and add it to your agent's MCP settings. `mcp/setterstage-mcp.js` is the server; it talks only to Setter Stage on this computer.
-- **Ask for a film**, with Setter Stage open: *"Make a noir film about a cook who has lost her knife."* The agent reads the guide in `skills/setterstage`, opens a new project, writes and blocks the shots, checks them, picks a style and makes the MP4. Agents that list prompts also show it as **A film from one sentence**. How good the film is depends on the agent, so expect to change things.
+- **Ask for a film**, with Setter Stage open: *"Make a noir film about a cook who has lost her knife."* The agent reads the guide in `skills/setterstage`, opens a new project, writes and blocks the shots, checks them, picks a style and makes the MP4. Agents that list prompts also show it as **A film from one sentence**. How good the film is depends on the agent, so expect to change things. The steps have been tested one by one, but not yet a whole film from a single sentence.
 - **Ask for a shot:** *"Set up a new shot: two friends sit at the front desk, a third half asleep behind them. Low angle, light from the window on the left."*
 - **While the film records**, the agent has to wait, so that nothing changes in front of the camera.
 - **It can** read your library and shots, build and change the blocking, light, movement and end poses, render the stage, record a move, ask for frames and clips, look at results and leave notes on them, and edit the cut.

@@ -1,6 +1,6 @@
 ---
 name: setterstage
-description: Make a short film in Setter Stage from one sentence, or block, direct, restyle and cut shots in it. Use when the user asks for a film, an animatic, a previz, a storyboard or a scene and Setter Stage is connected. Everything here is drawn by the 3D stage on the user's computer and costs nothing.
+description: Animation skill. Make a short 3D animated film in Setter Stage from one sentence, or block, direct, restyle and cut shots in it. Use when the user asks for a film, an animation, an animatic, a previz, a storyboard or a scene and Setter Stage is connected. Everything here is drawn by the 3D stage on the user's computer and costs nothing.
 ---
 
 # A film from one sentence
