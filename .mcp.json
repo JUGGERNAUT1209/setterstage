@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "setterstage": {
+      "command": "node",
+      "args": [
+        "mcp/setterstage-mcp.js"
+      ]
+    }
+  }
+}
