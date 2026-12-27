@@ -174,7 +174,7 @@ export async function encodeFrames(projectId, frames, fps = 24, codec = 'mjpeg')
       for (const f of frames) {
         const buf = codec === 'mjpeg' ? Buffer.from(String(f).replace(/^data:image\/jpeg;base64,/, ''), 'base64') : await fs.promises.readFile(f);
         if (p.exitCode !== null) return;
-        if (!p.stdin.write(buf)) await new Promise((r) => { p.stdin.once('drain', r); p.once('close', r); });
+        if (!p.stdin.write(buf)) await new Promise((r) => { const go = () => { p.stdin.off('drain', go); p.off('close', go); r(); }; p.stdin.once('drain', go); p.once('close', go); });
       }
       p.stdin.end();
     })().catch(reject);

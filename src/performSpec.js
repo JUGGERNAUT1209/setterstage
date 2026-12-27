@@ -3,6 +3,7 @@ import { ACTING, ACTS, MOODS } from './animate.js';
 import { BACKDROPS, COSTUME, GROUNDS, HORIZONS, SETS } from './look.js';
 import { frameSize, SIZES } from './grammar.js';
 import { secsOf } from './staging.js';
+import { reachPose } from './scene/reach.js';
 
 const D = Math.PI / 180, norm = (s) => String(s ?? '').trim().toLowerCase(), r2 = (v) => Math.round(v * 100) / 100;
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d), lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -35,17 +36,32 @@ export function applyCostumes(costumes, st, warnings) {
   }, { label: 'Costume' });
 }
 
-/** One moment on the way: { at, act | pose, x, z, facing, mood, seconds }. */
+/** A person or a prop of the shot, by name, label or id. */
+const thing = (shot, library, name) => who(shot, library, name) || shot.props.find((p) => p.id === name) || [(a, b) => a === b, (a, b) => a.includes(b)].map((is) => shot.props.find((p) => is(norm(library.props.find((x) => x.id === p.propId)?.name || p.label), norm(name)))).find(Boolean);
+const thingName = (shot, library, id) => { const p = shot.props.find((x) => x.id === id); return p ? library.props.find((x) => x.id === p.propId)?.name || p.label || p.shape : nameOf(shot, library, id); };
+const plain = (o, known, what, warnings) => { const odd = Object.keys(o || {}).filter((k) => !known.includes(k)); if (odd.length) warnings.push(`${what}: ${odd.map((k) => `"${k}"`).join(', ')} ${odd.length > 1 ? 'are' : 'is'} not used here (use ${known.filter((k) => k !== 'id').join(', ')})`); };
+/** Put hands or feet at a point in a pose that comes later in the shot. */
+export function reached(a, reach, what, warnings) {
+  const { pose, short, unknown } = reachPose(a, reach);
+  for (const k of unknown) warnings.push(`${what}: unknown reach "${k}" (use r_hand, l_hand, r_foot, l_foot with [x, y, z])`);
+  for (const [k, d] of Object.entries(short)) if (d > 0.05) warnings.push(`${what}: ${k} is ${d.toFixed(2)} m short of its target (out of reach: move the figure closer or the target nearer)`);
+  return { pose, poseName: null };
+}
+
+const BEAT = ['id', 'at', 'act', 'seconds', 'x', 'y', 'z', 'facing', 'pose', 'joints', 'bodyOffset', 'reach', 'mood'];
+/** One moment on the way: { at, act | pose, x, z, facing, reach, mood, seconds }. */
 export function beatsFrom(list, a, name, library, warnings, poseFrom) {
   if (!Array.isArray(list)) return undefined;
   let was = { position: a.position, rotationY: a.rotationY, pose: a.pose, poseName: a.poseName };
   return list.slice(0, 12).sort((p, q) => num(p.at) - num(q.at)).map((b, i) => {
+    const what = `${name}, beat at ${num(b.at)} s`; plain(b, BEAT, what, warnings);
     const o = { id: `b${i}${Math.random().toString(36).slice(2, 6)}`, at: Math.max(0, num(b.at)) };
     if (b.act) { const k = match(ACTS, b.act, 'action', warnings); if (k) o.act = k; }
     if (b.seconds) o.secs = lim(num(b.seconds, 1), 0.2, 20);
     if (b.x != null || b.z != null || b.y != null) o.position = [num(b.x, was.position[0]), num(b.y, was.position[1]), num(b.z, was.position[2])];
     if (b.facing != null) o.rotationY = num(b.facing) * D;
-    if ((b.pose && norm(b.pose) !== 'custom') || b.joints) Object.assign(o, poseFrom(b, was, name, library, warnings));
+    if ((b.pose && norm(b.pose) !== 'custom') || b.joints || b.bodyOffset) Object.assign(o, poseFrom(b, was, name, library, warnings));
+    if (b.reach) Object.assign(o, reached({ height: a.height, ...was, ...o }, b.reach, what, warnings));
     if (b.mood) { const m = match(MOODS, b.mood, 'mood', warnings); if (m) o.mood = m; }
     was = { ...was, ...o }; return o;
   }).filter((o) => Object.keys(o).length > 2);
@@ -76,7 +92,7 @@ export function applyPerformance(shot, spec, library, warnings, poseFrom) {
   for (const s of Array.isArray(spec.actors) ? spec.actors : []) {
     const a = who(shot, library, s.id) || who(shot, library, s.character); if (!a) continue;
     if (s.mood) { const m = match(MOODS, s.mood, 'mood', warnings); if (m) a.mood = m; }
-    if (s.watch !== undefined) { const w = s.watch && (norm(s.watch) === 'camera' ? 'camera' : who(shot, library, s.watch)?.id); if (s.watch && !w) warnings.push(`watch: "${s.watch}" is not in this shot`); if (w) a.watch = w; else delete a.watch; }
+    if (s.watch !== undefined) { const w = s.watch && (norm(s.watch) === 'camera' ? 'camera' : thing(shot, library, s.watch)?.id); if (s.watch && !w) warnings.push(`watch: "${s.watch}" is not in this shot`); if (w) a.watch = w; else delete a.watch; }
     if (s.beats !== undefined) { const b = beatsFrom(s.beats || [], a, s.character || 'figure', library, warnings, poseFrom); if (b?.length) a.beats = b; else delete a.beats; }
   }
   (Array.isArray(spec.props) ? spec.props : []).forEach((s, i) => {
@@ -117,5 +133,5 @@ export function performanceSpec(shot, library) {
     focus: { depth: shot.focus || 'soft', ...(shot.focusOn ? { on: n(shot.focusOn) } : {}) }, backdrop: shot.backdrop || null,
   };
 }
-export const actorSpec = (shot, library, a) => ({ ...(a.mood ? { mood: a.mood } : {}), ...(a.watch ? { watch: a.watch === 'camera' ? 'camera' : nameOf(shot, library, a.watch) } : {}), ...(a.beats?.length ? { beats: beatsSpec(a) } : {}) });
+export const actorSpec = (shot, library, a) => ({ ...(a.mood ? { mood: a.mood } : {}), ...(a.watch ? { watch: a.watch === 'camera' ? 'camera' : thingName(shot, library, a.watch) } : {}), ...(a.beats?.length ? { beats: beatsSpec(a) } : {}) });
 export const propSpec = (shot, library, p) => ({ ...(p.glow != null ? { glow: p.glow } : {}), ...(p.heldBy ? { heldBy: nameOf(shot, library, p.heldBy.actor), hand: p.heldBy.hand === 'l' ? 'left' : 'right' } : {}), ...(p.end ? { end: { x: r2((p.end.position || p.position)[0]), y: r2((p.end.position || p.position)[1]), z: r2((p.end.position || p.position)[2]), ...(p.end.rotation ? { rotation: Math.round(p.end.rotation[1] / D) } : {}), ...(p.move || {}) } } : {}) });

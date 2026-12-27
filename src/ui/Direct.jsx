@@ -38,13 +38,14 @@ export function Acting({ actor, saved, shot }) {
   const setBeats = (f, label) => updateActor(saved.id, (a) => { const b = f(structuredClone(a.beats || [])).sort((p, q) => p.at - q.at); return { beats: b.length ? b : undefined }; }, { label, key: label === 'Timing' ? `beat:${saved.id}` : undefined });
   const add = (b) => { const id = Math.random().toString(36).slice(2, 9); setBeats((l) => [...l, { id, at: r1(now != null ? now * secs : Math.min(secs - 0.5, l.length ? l.at(-1).at + 1 : 0.5)), ...b }], 'Add an action'); if (!b.act) setOpen(id); };
   const edit = (id, patch, label = 'Edit an action') => setBeats((l) => l.map((b) => { if (b.id !== id) return b; const n = { ...b, ...patch }; for (const k of Object.keys(n)) if (n[k] === undefined) delete n[k]; return n; }), label);
-  const others = shot.actors.filter((a) => a.id !== saved.id && !a.hidden);
+  const others = shot.actors.filter((a) => a.id !== saved.id && !a.hidden), lib = useStore((s) => s.library);
+  const things = shot.props.map((p) => ({ id: p.id, label: lib.props.find((x) => x.id === p.propId)?.name || p.label || p.shape }));
   return (
     <>
       <h4>Acting</h4>
       <div className="chips">{Object.keys(MOODS).map((m) => <button key={m} className={(actor.mood || 'neutral') === m ? 'on' : ''} aria-pressed={(actor.mood || 'neutral') === m} onClick={() => updateActor(saved.id, { mood: m })}>{cap(m)}</button>)}</div>
       <label>Watches
-        <select value={saved.watch || ''} onChange={(e) => updateActor(saved.id, { watch: e.target.value || undefined })}><option value="">Nobody in particular</option><option value="camera">The camera</option>{others.map((o) => <option key={o.id} value={o.id}>{name(shot, o.id)}</option>)}</select>
+        <select value={saved.watch || ''} onChange={(e) => updateActor(saved.id, { watch: e.target.value || undefined })}><option value="">Nobody in particular</option><option value="camera">The camera</option>{others.map((o) => <option key={o.id} value={o.id}>{name(shot, o.id)}</option>)}{things.length > 0 && <optgroup label="A thing">{things.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>}</select>
       </label>
       <div className="field">Does what, and when</div>
       {!!beats.length && <ol className="beats">{beats.map((b) => (

@@ -182,3 +182,15 @@ test('with two windows open, Claude always drives the one used last', async () =
   assert.deepEqual([await ask(), await ask()], ['one', 'one']);
   stop.abort();
 });
+test('a window that is busy is not called closed, and a closed one is', async () => {
+  const stop = new AbortController(), poll = (signal) => fetch(`${B}/api/bridge/next?w=busy`, { signal });
+  poll(stop.signal).catch(() => {}); await new Promise((r) => setTimeout(r, 200)); stop.abort(); await new Promise((r) => setTimeout(r, 200));
+  const closed = await post('/api/bridge/call', { type: 'x' });
+  assert.equal(closed.status, 409); assert.match(closed.body.error, /not open/);
+  const next = poll(); // the window is back, takes a film and goes quiet over it
+  post('/api/bridge/call', { type: 'film' }).catch(() => {});
+  const cmd = await (await next).json(); await post('/api/bridge/ack', { id: cmd.id });
+  const busy = await post('/api/bridge/call', { type: 'x' });
+  assert.equal(busy.status, 503); assert.match(busy.body.error, /has not answered for \d+ seconds/);
+  await post('/api/bridge/result', { id: cmd.id, ok: true, data: {} });
+});

@@ -793,7 +793,7 @@ function recoverJobs() {
 // ====================================================================== bridge (any agent over MCP → the open app)
 // Several windows may be open. Every command goes to the one used last, so "select a shot" and
 // "render" never land in different windows.
-const bridge = { queue: [], waiters: [], pending: new Map(), unacked: new Map(), windows: new Map() };
+const bridge = { queue: [], waiters: [], pending: new Map(), unacked: new Map(), windows: new Map(), heard: 0, gone: true };
 const windowOf = (id) => { if (!bridge.windows.has(id)) bridge.windows.set(id, { focus: 0, seen: 0, busy: null }); return bridge.windows.get(id); };
 function currentWindow() {
   let best = null;
@@ -832,13 +832,14 @@ app.post('/api/bridge/ack', (req, res) => {
 app.post('/api/bridge/focus', (req, res) => { windowOf(String(req.body.w)).focus = Date.now(); res.json({ ok: true }); });
 app.get('/api/bridge/next', (req, res) => {
   const id = String(req.query.w || 'window'), win = windowOf(id);
-  win.seen = Date.now(); win.busy = null;
+  win.seen = bridge.heard = Date.now(); win.busy = null; bridge.gone = false;
   if (!win.focus) win.focus = Date.now(); // a window that was just opened
   const w = { res, win: id };
   const leave = () => { clearTimeout(w.timer); if (bridge.waiters.includes(w)) { bridge.waiters = bridge.waiters.filter((x) => x !== w); win.seen = Date.now(); } };
   w.timer = setTimeout(() => { leave(); res.json({}); }, 25_000);
   bridge.waiters.push(w);
-  res.on('close', leave);
+  // Hanging up while it waits means the window was closed. Going quiet any other way means it is busy or frozen.
+  res.on('close', () => { if (bridge.waiters.includes(w)) bridge.gone = bridge.waiters.length === 1; leave(); });
   dispatch();
 });
 app.post('/api/bridge/result', (req, res) => {
@@ -854,6 +855,8 @@ function bridgeCall(type, payload, who, timeoutMs = 90_000) {
   return new Promise((resolve, reject) => {
     const cmd = { id: uid(), type, payload, who };
     const notOpen = () => Object.assign(new Error(`The Setter Stage window is not open. Open http://127.0.0.1:${PORT} in a browser (or run SetterStage.bat) and try again.`), { status: 409 });
+    const quiet = () => Math.round((Date.now() - bridge.heard) / 1000);
+    const noAnswer = () => (bridge.gone || quiet() > 900 ? notOpen() : Object.assign(new Error(`The Setter Stage window has not answered for ${quiet()} seconds. It is probably still open but busy, for example recording a film while another program uses the graphics card. Wait a minute and call again. Do not reload it or start the film again: that loses the recording. Only if it has been closed, open http://127.0.0.1:${PORT}.`), { status: 503 }));
     const drop = (err) => { bridge.pending.delete(cmd.id); bridge.queue = bridge.queue.filter((c) => c !== cmd); reject(err); };
     const timer = setTimeout(() => drop(new Error('Setter Stage did not answer in time')), timeoutMs);
     bridge.pending.set(cmd.id, { resolve, reject, timer });
@@ -862,7 +865,7 @@ function bridgeCall(type, payload, who, timeoutMs = 90_000) {
     // The app asks again within moments of finishing a command. If the last-used window has gone
     // away, the next one takes over; give up only if nothing picks the command up.
     setTimeout(dispatch, 5500);
-    setTimeout(() => { if (bridge.queue.includes(cmd)) { clearTimeout(timer); drop(notOpen()); } }, 12_000);
+    setTimeout(() => { if (bridge.queue.includes(cmd)) { clearTimeout(timer); drop(noAnswer()); } }, 12_000);
   });
 }
 app.post('/api/bridge/call', wrap(async (req, res) => res.json(await bridgeCall(String(req.body.type), req.body.payload || {}, String(req.body.who || '')))));

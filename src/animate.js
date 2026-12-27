@@ -417,16 +417,19 @@ export function lookAtPoint(a, point, w = 1) {
   to('neck', [p * 0.3, y * 0.32, 0]); to('head', [p * 0.7, y * 0.68, 0]);
   return { ...a, rotationY: body, pose: { ...a.pose, joints: J } };
 }
-export function applyWatch(actors, raw, camera, before = actors) {
+/** The middle of a prop. Its position is the middle of its base. */
+const middle = (p) => new V3(p.position[0], p.position[1] + p.scale[1] / 2, p.position[2]);
+export function applyWatch(actors, raw, camera, before = actors, props = []) {
   return actors.map((a, i) => {
     const w = raw[i].watch; if (!w) return a;
+    const p = props?.find((x) => x.id === w); if (p) return lookAtPoint(a, middle(p));
     const o = w === 'camera' ? null : before.find((x) => x.id === w); if (w !== 'camera' && (!o || o.hidden || o.id === a.id)) return a;
     return lookAtPoint(a, w === 'camera' ? new V3(...camera.position) : skeleton(o).face);
   });
 }
 
 /** Every figure of the shot at `t` seconds. */
-export function performers(shot, t, secs) {
+export function performers(shot, t, secs, grips = {}) {
   const style = styleOf(shot), tt = shot.onTwos ? Math.floor(t * 12 + 1e-6) / 12 : t, at = (x) => (a) => actorNow(a, clamp(x, 0, secs), secs, style);
   const now = shot.actors.map(at(tt)), dt = 0.12;
   // how fast each one was going a moment ago: hair and cloth drag behind it
@@ -436,7 +439,8 @@ export function performers(shot, t, secs) {
   });
   if (!shot.actors.some((a) => a.watch)) return now;
   const late = shot.actors.map(at(tt - Math.min(0.14, tt))); // the eyes follow a moment later
-  return applyWatch(now, shot.actors, shot.camera, late);
+  const things = shot.actors.some((a) => shot.props?.some((p) => p.id === a.watch)) ? propsNow(shot, late, Math.max(0, tt - 0.14), secs, grips) : [];
+  return applyWatch(now, shot.actors, shot.camera, late, things);
 }
 
 const GRIP = { r: 'r_wrist', l: 'l_wrist' };

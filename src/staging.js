@@ -3,7 +3,7 @@
 //   shot.camera, shot.camB    the camera at the start and the end (camB null: nothing moves)
 //   actor.end                 what is different about a figure at the end: { position, rotationY, pose, poseName, note, mood }
 //   actor.beats               what happens on the way: [{ id, at (seconds), act?, secs?, ...any of the above }]; actor.endAt: when the end begins
-//   actor.watch               the figure (id) or 'camera' the eyes stay on
+//   actor.watch               the figure or prop (id) or 'camera' the eyes stay on
 //   shot.acting, onTwos       the style of movement (animate.js); shot.follow, handheld, camFrom, camTo: how the camera behaves
 //   shot.light                { az, el, hard, tone }: az in degrees around the set, 0 = the front (+z), 90 = +x
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ export const actorAt = (a, key) => (key === 'camB' && (a.end || a.beats?.length)
 /** The shot as it is at its start ('camera') or its end ('camB'). Whoever is watching someone looks at them. */
 export function shotAt(shot, key) {
   const s = key === 'camB' && shot.camB ? { ...shot, camera: shot.camB, actors: shot.actors.map((a) => actorAt(a, 'camB')) } : shot;
-  const actors = s.actors.some((a) => a.watch) && styleOf(shot) ? applyWatch(s.actors, s.actors, s.camera) : s.actors, secs = secsOf(shot);
+  const actors = s.actors.some((a) => a.watch) && styleOf(shot) ? applyWatch(s.actors, s.actors, s.camera, s.actors, s.props) : s.actors, secs = secsOf(shot);
   const props = propsNow(shot, actors, key === 'camB' && shot.camB ? secs : 0, secs, GRIPS);
   return actors === s.actors && props === s.props ? s : { ...s, actors, props };
 }
@@ -58,8 +58,9 @@ export function cameraNow(shot, t, secs, figures = null) {
   let cam = lerpCam(shot.camera, end, u);
   const i = shot.follow ? shot.actors.findIndex((a) => a.id === shot.follow) : -1;
   if (i >= 0 && !shot.actors[i].hidden && figures) {
-    // hold the framing the start and end give it, and let the figure pull the camera along
-    const a = shot.actors[i], A = a.position, B = plannedEnd(shot, i, secs), now = figures(Math.max(0, t - 0.1), i).position;
+    // hold the framing the start and end give it, and let the figure pull the camera along. A named move (push in, orbit, hold) is
+    // made from the start alone, so it goes along with the figure; an end placed by hand or by size is where the figure ends up
+    const a = shot.actors[i], A = a.position, mv = shot.camMove, still = !shot.camB || (mv && (mv.name === HOLD || !mv.end || mv.end === JSON.stringify(shot.camB))), B = still ? A : plannedEnd(shot, i, secs), now = figures(Math.max(0, t - 0.1), i).position;
     const off = (p, from2) => p.map((v, j) => v - from2[j] * (j === 1 ? 0 : 1)), k = ease(u);
     const put = (key) => { const o = mix(off(shot.camera[key], A), off(end[key], B), k); return [o[0] + now[0], o[1], o[2] + now[2]]; };
     cam = { ...cam, position: put('position'), target: put('target') };
@@ -96,7 +97,7 @@ export function shotBetween(shot, t, secs = secsOf(shot)) {
   const style = styleOf(shot);
   if (style && hasMove(shot)) {
     const at = t * secs;
-    const actors = performers(shot, at, secs);
+    const actors = performers(shot, at, secs, GRIPS);
     return { ...shot, camera: cameraNow(shot, at, secs, (x, i) => actorNow(shot.actors[i], x, secs, style)), actors, props: propsNow(shot, actors, at, secs, GRIPS) };
   }
   if (!hasMove(shot)) return shotAt(shot, 'camera');

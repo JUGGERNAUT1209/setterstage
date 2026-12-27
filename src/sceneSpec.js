@@ -8,8 +8,9 @@ import { frameCamera } from './scene/framing.js';
 import * as THREE from 'three';
 import { STAGE_MOVES, moveCamera } from './motion.js';
 import { actorAt, HOLD, LIGHT, TONES, lightInFrame, lightFromFrame } from './staging.js';
+import { REACH_PART } from './scene/reach.js';
 import { solvePart, endPosition, eulerOf } from './scene/ik.js';
-import { actorSpec, applyCostumes, applyEndPerformance, applyPerformance, colorFrom, performanceSpec, propSpec, shapeOf, sizedCamera } from './performSpec.js';
+import { actorSpec, applyCostumes, applyEndPerformance, applyPerformance, colorFrom, performanceSpec, propSpec, reached, shapeOf, sizedCamera } from './performSpec.js';
 import { ACTS, ACTING, MOODS } from './animate.js';
 import { BACKDROPS, GROUNDS, HORIZONS, SETS } from './look.js';
 import { SIZES, keepHeads } from './grammar.js';
@@ -23,7 +24,6 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const ANGLES = { eye: 3, 'eye level': 3, low: -12, 'low angle': -12, high: 28, 'high angle': 28, top: 80, 'top down': 80 };
 // spec name → the body part whose far end is that hand/foot
-const REACH_PART = { r_hand: 'r_elbow', l_hand: 'l_elbow', r_foot: 'r_knee', l_foot: 'l_knee' };
 const PLAIN = ['box', 'cylinder', 'sphere', 'cone', 'wall', 'card'];
 
 /** Let React commit without relying on timers or animation frames (both stall in background tabs). */
@@ -129,6 +129,15 @@ function poseFrom(s, old, who, library, warnings) {
   return { pose, poseName };
 }
 
+/** The start camera was changed and nothing was said about the end: repeat its move from the new start. An end placed by hand stays, and says so. */
+function renewEnd(shot, before, warnings) {
+  if (!shot.camB || JSON.stringify(before) === JSON.stringify(shot.camera)) return;
+  const mv = STAGE_MOVES.find(([n]) => n === shot.camMove?.name);
+  if (mv) { shot.camB = keepHeads(shot, moveCamera(shot.camera, mv[1])); shot.camMove = { name: mv[0], end: JSON.stringify(shot.camB) }; }
+  else if (shot.camMove?.name === HOLD) { shot.camB = structuredClone(shot.camera); shot.camMove = { name: HOLD, end: JSON.stringify(shot.camB) }; }
+  else warnings.push('The camera has a new start but still travels to its earlier end. Send end.move "Hold still" to keep it in place, or give end.camera.');
+}
+
 /** Give the shot an end: how the camera moves, and what each figure does. null takes it away. */
 function applyEnd(shot, end, library, warnings) {
   if (end === null) { shot.camB = null; shot.camMove = null; for (const a of shot.actors) { delete a.end; delete a.endAt; } for (const p of shot.props) delete p.end; return shot; }
@@ -152,7 +161,8 @@ function applyEnd(shot, end, library, warnings) {
     if (s.facing != null) e.rotationY = num(s.facing) * D;
     if ((s.pose && norm(s.pose) !== 'custom') || s.joints || s.bodyOffset) Object.assign(e, poseFrom(s, was, ch?.name || 'figure', library, warnings));
     if (s.note != null) e.note = String(s.note);
-    if (s.reach || s.lookAt) warnings.push('end: "reach" and "lookAt" work at the start only. Use "joints" for the end pose, or "watch" to keep looking at someone.');
+    if (s.reach) Object.assign(e, reached({ ...was, ...e }, s.reach, `end, ${ch?.name || 'figure'}`, warnings));
+    if (s.lookAt) warnings.push('end: "lookAt" works at the start only. Use "joints" for the end pose, or "watch" to keep looking at someone or something.');
     if (Object.keys(e).length) a.end = e;
   }
   applyEndPerformance(shot, end, library, warnings);
@@ -350,9 +360,10 @@ export async function applySceneSpec(spec, { target = 'new' } = {}) {
   }
   if (cam.size) useStore.getState().updateShotById(shot.id, (s) => { const f = sizedCamera(s, cam, library, warnings); if (f) s.camera = f; return s; }, { history: false });
   // light and the end come last: both are read through the camera as it ended up
-  if (spec.light !== undefined || spec.end !== undefined) {
+  if (spec.light !== undefined || spec.end !== undefined || (updating && spec.camera)) {
     useStore.getState().updateShotById(shot.id, (s) => {
       if (spec.light !== undefined) s.light = lightFrom(spec.light, s.camera, s.light, warnings);
+      if (updating && spec.camera && spec.end !== null && !spec.end?.move && !spec.end?.camera) renewEnd(s, cur.camera, warnings);
       if (spec.end !== undefined) applyEnd(s, spec.end, library, warnings);
       return s;
     }, { history: false });

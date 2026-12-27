@@ -178,6 +178,19 @@ export async function setCut(p) {
 }
 
 // ---------- a whole film
+const missing = (cast) => cast.filter((c) => c?.name && !useStore.getState().library.characters.some((x) => low(x.name) === low(c.name))).slice(0, 12);
+function addPeople(fresh, added, warnings) {
+  const st = () => useStore.getState();
+  st().setLibrary((l) => { for (const c of fresh) { const used = new Set(l.characters.map((x) => x.color)), id = uid(); added.push(c.name); l.characters.push({ id, name: String(c.name).slice(0, 60), color: (TAG_COLORS.find((t) => !used.has(t.hex)) || TAG_COLORS[l.characters.length % TAG_COLORS.length]).hex, description: String(c.description || ''), tags: '', looks: [{ id: uid(), name: 'Default', images: [], description: '' }] }); } return l; }, { label: 'Add the cast' });
+  const dress = Object.fromEntries(fresh.filter((c) => c.costume).map((c) => [c.name, c.costume])); if (Object.keys(dress).length) applyCostumes(dress, st(), warnings);
+}
+/** More people for the film that is open. */
+export function addCast({ cast = [] }) {
+  const fresh = missing(cast), added = [], warnings = [];
+  if (!cast.some((c) => c?.name)) throw new Error('Give "cast": a list of { name, description?, costume? }');
+  if (fresh.length) addPeople(fresh, added, warnings);
+  return { added, alreadyThere: cast.filter((c) => c?.name && !added.includes(c.name)).map((c) => c.name), warnings, next: 'Place them with set_scene. To change what somebody already there wears, use "costumes" in set_scene.' };
+}
 /** Start a film of its own, so nothing the user has is touched: a new project, with the people who are missing added to the library. */
 export async function newFilm({ title, cast = [], aspect }) {
   const st = () => useStore.getState(), name = String(title || '').trim().slice(0, 60), warnings = [], added = [];
@@ -185,10 +198,9 @@ export async function newFilm({ title, cast = [], aspect }) {
   await st().createProject(name);
   st().renameScene(st().project.scenes[0].id, name);
   if (aspect) st().updateShot((s) => { s.aspect = aspect; return s; }, { history: false });
-  const fresh = cast.filter((c) => c?.name && !st().library.characters.some((x) => low(x.name) === low(c.name))).slice(0, 12);
-  if (fresh.length) st().setLibrary((l) => { for (const c of fresh) { const used = new Set(l.characters.map((x) => x.color)), id = uid(); added.push(c.name); l.characters.push({ id, name: String(c.name).slice(0, 60), color: (TAG_COLORS.find((t) => !used.has(t.hex)) || TAG_COLORS[l.characters.length % TAG_COLORS.length]).hex, description: String(c.description || ''), tags: '', looks: [{ id: uid(), name: 'Default', images: [], description: '' }] }); } return l; }, { label: 'Add the cast' });
-  const dress = Object.fromEntries(fresh.filter((c) => c.costume).map((c) => [c.name, c.costume])); if (Object.keys(dress).length) applyCostumes(dress, st(), warnings);
-  return { film: name, added, alreadyThere: cast.filter((c) => c?.name && !added.includes(c.name)).map((c) => c.name), warnings, next: 'The film has one empty shot. Fill it with set_scene target "active", then add the others with target "new".' };
+  const fresh = missing(cast);
+  if (fresh.length) addPeople(fresh, added, warnings);
+  return { film: name, added, alreadyThere: cast.filter((c) => c?.name && !added.includes(c.name)).map((c) => c.name), warnings, next: 'The film has one empty shot. Fill it with set_scene target "active", then add the others with target "new". They all belong to the scene named after the film; give "group" only to start another scene.' };
 }
 export const styleList = () => ({ now: styleName(useStore.getState().project.filmStyle), builtIn: Object.fromEntries(Object.values(STYLES).map((s) => [s.label, s.about])), yours: (useStore.getState().library.styles || []).map((s) => s.name) });
 /** { style, adjust: { line, texture, grain, colour, contrast, ink, paper, accent }, saveAs } */

@@ -78,14 +78,18 @@ walk and run with planted feet, get up over their feet, turn head first, breathe
   "seconds": 6,
   "acting": "natural",                    // natural, snappy, cartoon (squash and stretch), plain (straight blend)
   "onTwos": false,                        // true: figures move on every second frame, as in hand-drawn work
-  "follow": "Ben", "handheld": 0.5,       // the camera keeps Ben framed as he moves; 0 to 3 of hand-held life
+  "follow": "Ben", "handheld": 0.5,       // the camera travels with Ben and keeps his framing (with "end": it moves on to that framing); 0 to 3 of hand-held life
   "focus": { "depth": "soft", "on": "Asha" },   // deep, soft or shallow
   "backdrop": { "time": "dusk", "horizon": "hills", "ground": "paving" },   // the world in recordings (get_context lists them)
   "costumes": { "Asha": { "hair": "ponytail", "hairColor": "black", "skin": "#c98a5b", "top": "coat", "topColor": "mustard",
       "bottom": "trousers", "bottomColor": "navy", "shoes": "brown", "scarf": true, "accent": "cream", "hat": "none", "beard": "none", "glasses": false } }
+                                          // hair: short bob long ponytail bun curly bald. top: shirt jumper jacket coat dress. bottom: trousers shorts.
+                                          //   hat: none beanie cap brim. beard: none short full
   on an actor: "mood": "worried",         // neutral happy sad worried angry surprised determined tired
-               "watch": "Ben",            // eyes and head stay on them (or "camera") through the shot
+               "watch": "Ben",            // eyes and head stay on that person, on a prop of this shot by its label, or on "camera"
                "beats": [ { "at": 0.8, "act": "Look around" }, { "at": 2.5, "pose": "Stand", "x": 1, "z": 0.6, "facing": 40, "mood": "happy" } ]
+                                          // "at" is when it starts; "seconds" is how long it takes. A beat also takes "joints" and "reach"
+                                          //   (a hand to the letterbox, a pat on a head); so do end.actors
                                           // acts: Nod, Shake head, Look around, Shrug, Startle, Laugh, Catch breath, Jump
   in end.actors: "at": 3, "mood": "happy" // when they start toward their end; left out, it is timed for you
   in end.camera: "from": 1, "to": 4       // when the camera starts and settles; "size" works here too
@@ -115,6 +119,8 @@ Always render afterwards to check.
 Updating a shot (target "active"): send the full spec back. Keep each actor's and prop's "id"
 from get_context so hand-made changes survive; an actor with "pose": "custom" keeps its joints.
 Leaving out "actors" or "props" keeps the existing ones; leaving out "camera" keeps the camera.
+A new "camera" also renews the end: a move such as "Push in" starts again from it. To keep the sun in one place, set "light" in the
+first shot and leave it out of the next ones: its angles are as that shot's camera sees them, so repeating the numbers moves the light.
 
 Workflow: call get_context first (library names, looks, places, poses, the active shot).
 After set_scene, call render to SEE the blocking and check framing, overlaps and facing; fix and

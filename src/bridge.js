@@ -68,6 +68,7 @@ async function handle(cmd) {
     case 'fix_note': return agent.fixNote(p);
     case 'add_coverage': return agent.addCoverage(p);
     case 'new_film': { const r = await agent.newFilm(p); useStore.getState().notify(`${who} started a new film: ${r.film}`); return r; }
+    case 'add_cast': return agent.addCast(p);
     case 'set_style': return agent.setStyle(p);
     case 'view_styles': return agent.viewStyles(p);
     case 'make_film': return agent.film(p);

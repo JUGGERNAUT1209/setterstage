@@ -120,6 +120,7 @@ tool('new_film', 'Start a new film', 'Opens a new project for a film, so the use
   title: z.string(), aspect: z.string().optional().describe('16:9 if left out, 9:16 for phones'),
   cast: z.array(z.object({ name: z.string(), description: z.string().optional(), costume: z.record(z.string(), z.any()).optional().describe('As in the scene format: hair, hairColor, skin, top, topColor, ...') })).optional(),
 }, false);
+tool('add_cast', 'Add people to the open film', 'Adds characters who are not in the library yet, without starting another project.', { cast: z.array(z.object({ name: z.string(), description: z.string().optional(), costume: z.record(z.string(), z.any()).optional() })) }, false);
 const picture = (u) => { const m = /^data:(image\/\w+);base64,(.+)$/s.exec(u); return { type: 'image', mimeType: m[1], data: m[2] }; };
 tool('view_styles', 'See a shot in the film styles', 'Free: the same moment drawn in every film style, or in the ones you name, side by side.', { shot: shotArg, at: z.number().optional(), styles: z.array(z.string()).optional() }, true, async (args) => { const { image, ...rest } = await call('view_styles', args); return { content: [picture(image), { type: 'text', text: JSON.stringify(rest) }] }; });
 tool('set_style', 'Choose how the film is drawn', 'Sets the film style of the whole project (get_context lists them), turns its settings, and can save the result as a style of the user\'s own. One undo step.', {

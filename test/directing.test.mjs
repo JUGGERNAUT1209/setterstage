@@ -8,6 +8,8 @@ import { checkShot, checkCut, checkScene, frameSize, keepHeads, coverage, applyF
 import { POSE_PRESETS, JOINT_NAMES } from '../src/rig.js';
 import { moveCamera, STAGE_MOVES } from '../src/staging.js';
 import { costumeOf, SETS, SHAPES } from '../src/look.js';
+import { reachPose } from '../src/scene/reach.js';
+import { beatsFrom } from '../src/performSpec.js';
 
 const P = (n) => structuredClone(POSE_PRESETS[n]);
 const who = (id, x, z, deg, pose = 'Stand', more = {}) => ({ id, characterId: id.toUpperCase(), position: [x, 0, z], rotationY: (deg * Math.PI) / 180, pose: P(pose), poseName: pose, height: 1, ...more });
@@ -113,4 +115,25 @@ test('camera moves and over-the-shoulder shots keep the heads in the picture', (
 test('costumes and set pieces are complete', () => {
   assert.notDeepEqual(costumeOf({ id: 'one', color: '#111111' }), costumeOf({ id: 'two', color: '#222222' })); assert.equal(costumeOf({ id: 'one', costume: { hat: 'cap' } }).hat, 'cap');
   for (const [k, s] of Object.entries(SETS)) { assert.ok(SHAPES.includes(k) && s.label && s.size.length === 3 && s.parts.length, k); for (const p of s.parts) assert.ok(typeof p[0] === 'string' && p[1].length === 3 && p[2].length === 3, k); }
+});
+test('the camera that follows somebody keeps them in the picture, with no end camera or a held one', () => {
+  for (const held of [null, { name: 'Hold still' }]) {
+    const c = cam([0, 1.5, 4], [0, 1.2, 0]), s = { ...mk([who('a', 0, 0, 90, 'Stand', { beats: [{ id: 'x', at: 0.5, position: [2, 0, 0], secs: 2 }] })], c), camB: held && c, camMove: held, follow: 'a' };
+    const last = shotBetween(s, 1); assert.ok(Math.abs(last.camera.position[0] - last.actors[0].position[0]) < 0.1, `off by ${last.camera.position[0] - last.actors[0].position[0]}`);
+  }
+  const c = cam([0, 1.5, 4], [0, 1.2, 0]), end = moveCamera(c, STAGE_MOVES.find(([n]) => n === 'Push in')[1]), s = { ...mk([who('a', 0, 0, 90, 'Stand', { beats: [{ id: 'x', at: 0.5, position: [2, 0, 0], secs: 2 }] })], c), camB: end, camMove: { name: 'Push in', end: JSON.stringify(end) }, follow: 'a' };
+  const last = shotBetween(s, 1); assert.ok(Math.abs(last.camera.target[0] - 2) < 0.1); assert.ok(last.camera.position[2] < 3.5, 'and still pushes in');
+});
+test('a hand reaches a point in the middle of a shot, and says when it cannot', () => {
+  const a = who('a', 0, 0, 90), at = [0.4, 1.2, 0.15], { pose, short, unknown } = reachPose(a, { r_hand: at, tail: at });
+  const w = skeleton({ ...a, pose }).pos.r_wrist; assert.ok(w.distanceTo(new THREE.Vector3(...at)) < 0.02, `${w.toArray()}`); assert.ok(short.r_hand < 0.02); assert.deepEqual(unknown, ['tail']);
+  assert.ok(reachPose(a, { r_hand: [3, 1, 0] }).short.r_hand > 1);
+  const warnings = [], lib = { characters: [], props: [], poses: [] }, from = (b, was) => ({ pose: b.pose ? P(b.pose) : was.pose, poseName: b.pose });
+  const [b] = beatsFrom([{ at: 1, x: 1, z: 0, reach: { r_hand: [1.4, 1.2, 0.15] }, wave: true }], a, 'Ben', lib, warnings, from);
+  assert.ok(skeleton({ ...a, position: b.position, pose: b.pose }).pos.r_wrist.distanceTo(new THREE.Vector3(1.4, 1.2, 0.15)) < 0.02); assert.match(warnings.join(), /"wave" is not used here/);
+});
+test('eyes stay on a thing as well as on a person, also while it moves', () => {
+  const yaw = (s, t) => { const k = skeleton(shotBetween(s, t).actors[0]), f = new THREE.Vector3(0, 0, 1).applyQuaternion(k.rot.head); return Math.atan2(f.x, f.z); };
+  const s = { ...mk([who('a', 0, 0, 0, 'Stand', { watch: 'ball', beats: [{ id: 'x', at: 3.9, mood: 'happy' }] })], cam([0, 1.5, 4], [0, 1.2, 0])), props: [{ id: 'ball', shape: 'sphere', position: [-2, 1.4, 2], scale: [0.2, 0.2, 0.2], end: { position: [2, 1.4, 2] } }] };
+  assert.ok(yaw(s, 0.02) < -0.5, yaw(s, 0.02)); assert.ok(yaw(s, 0.98) > 0.5, yaw(s, 0.98));
 });
