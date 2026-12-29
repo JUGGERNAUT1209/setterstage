@@ -12,13 +12,14 @@ Block a shot with posable figures, props, a camera and a light. Generate frames 
 - **Make the film.** One button records every shot, joins them with your music and saves an MP4. The starter films took one to three minutes each in full 1080p on the computer it was built on. Only shots you have changed are recorded again.
 - **Starter films.** Three finished little films, 20 to 37 seconds, with their music. Open one, play it, change anything.
 - **One sentence to a film.** Connect an agent and say *"Make a watercolour film about a postman who is afraid of a very small dog."* It has a guide for story, blocking, acting and checking, and you can take over at any point.
+- **A second skill, for finished 3D.** [Blender film](#the-blender-film-skill) makes a short character film in Blender, with clothes, hair, a detailed place and full light. It takes your reference apart and shows what it needs from you first.
 - **By hand or with an agent.** Every step works with the mouse and keyboard. If you like, any AI agent that speaks MCP can work on the same project beside you. It cannot spend money without your yes.
 - **Your choice of engine.** Free on your own computer through **ComfyUI** or **Blender**, or in the cloud on your own **fal.ai** or **Higgsfield** account, with the price shown first. Frames and clips made anywhere else can be imported.
 - **Nothing is hosted.** Setter Stage runs on your computer. Your projects stay there; only what you send to a cloud engine leaves it.
 
 ![Frames from the three starter films](docs/starters.jpg)
 
-The figures are simple and doll-like on purpose: the stage is for staging, acting, framing and rhythm. For finished characters, send the same shots to an AI model or to Blender.
+The figures are simple and doll-like on purpose: the stage is for staging, acting, framing and rhythm. For finished characters, send the same shots to an AI model, or use the [Blender film skill](#the-blender-film-skill).
 
 ![The Stage page: two people in a shot, with the shot list below](docs/stage.jpg)
 
@@ -194,7 +195,7 @@ Left/right come from the shot's current 3D layout. If you moved the camera or th
 
 Any AI agent or app that supports MCP can work on the project that is open: Claude, or another one. Setter Stage does everything without one, too.
 
-- **As a Claude Code animation skill:** start Setter Stage, then open its folder in Claude Code and allow the `setterstage` server when it asks. The skill and the connection are already in the folder.
+- **As a Claude Code animation skill:** start Setter Stage, then open its folder in Claude Code and allow the `setterstage` server when it asks. The skill and the connection are already in the folder, and so is the [Blender film skill](#the-blender-film-skill).
 - **ChatGPT and Codex:** not tested. The ChatGPT website cannot use it, because it only connects to servers on the internet and this one runs on your computer. OpenAI's guide says Codex and the ChatGPT desktop app can start local MCP servers, so the setup below may work there.
 - **Connect:** press the sparkles button (top right), copy the setup and add it to your agent's MCP settings. `mcp/setterstage-mcp.js` is the server; it talks only to Setter Stage on this computer.
 - **Ask for a film**, with Setter Stage open: *"Make a noir film about a cook who has lost her knife."* The agent reads the guide in `skills/setterstage`, opens a new project, writes and blocks the shots, checks them, picks a style and makes the MP4. Agents that list prompts also show it as **A film from one sentence**. How good the film is depends on the agent, so expect to change things. The steps have been tested one by one, but not yet a whole film from a single sentence.
@@ -203,6 +204,21 @@ Any AI agent or app that supports MCP can work on the project that is open: Clau
 - **It can** read your library and shots, build and change the blocking, light, movement and end poses, render the stage, record a move, ask for frames and clips, look at results and leave notes on them, and edit the cut.
 - **It cannot spend your money.** Work on a cloud engine appears as a card with the price, and nothing is sent until you press **Generate** there. Free work on your own computer starts at once.
 - **You stay in charge.** What it changes can be undone, a locked shot cannot be changed, and you can edit by hand at any moment.
+
+## The Blender film skill
+
+![Four shots of a 10-second film made with the skill: a postman, a shadow with pointed ears, his face, and a very small dog](docs/blender-film.jpg)
+
+`skills/blender-film` is a second animation skill for Claude Code. It makes short storybook-style character films in Blender, and does not need Setter Stage to be open.
+
+- **It starts with your reference.** Give it a picture or a clip and it takes it apart: light, colour, character, clothes, movement, lens and cutting, measured where that is possible.
+- **Then it shows what it needs from you.** One page lists what you have to supply, what happens without it, and what each choice does to the quality and the work.
+- **It stops for your yes** at the moodboard, at one finished still and at the rough film, before the long render.
+- **It is not one click.** The character, the place and the acting are made by hand for each story. Expect a few rounds of fixes, and about an hour of rendering for 10 seconds on an RTX 2070.
+
+You need Claude Code, [Blender](https://www.blender.org/download/), the free [MPFB](https://extensions.blender.org/add-ons/mpfb/) add-on, Python 3, FFmpeg and a graphics card. Open this folder in Claude Code, or copy `skills/blender-film` into `.claude/skills` in your user folder, then ask: *"Make a 10-second film about a postman who is afraid of a very small dog."* It was added after the 0.7.0 download, so take it from the source (**Code → Download ZIP**).
+
+**[Full guide](docs/blender-film.md)**: setup, the stages, which skill to use when, what it cannot do, and the two example films.
 
 ## Custom ComfyUI workflows
 
@@ -248,6 +264,8 @@ Setter Stage is made and tested on Windows. On macOS and Linux, `npm install` an
 **The Windows package also carries** [Node.js](https://github.com/nodejs/node) (MIT) and [FFmpeg](https://github.com/FFmpeg/FFmpeg) (LGPL v3 build from [FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds)), both unmodified, with their licences beside them.
 
 **It can work with** [ComfyUI](https://github.com/comfyanonymous/ComfyUI) and [Blender](https://github.com/blender/blender), which you install yourself.
+
+**The Blender film skill uses** [MPFB](https://github.com/makehumancommunity/mpfb2) for people, [Poly Haven](https://polyhaven.com) for surfaces, plants and lamps, and [Quaternius](https://quaternius.com) for the dog in its example. You download these yourself or say yes first; none are included. The paintings in its example moodboard are public domain, from [The Met](https://www.metmuseum.org).
 
 **Ideas came from** two projects worth a look. No code or text was taken from either.
 
