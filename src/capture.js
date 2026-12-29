@@ -80,20 +80,24 @@ function withFigures(shot, fn) {
   try { return fn(); } finally { back.reverse().forEach((f) => f()); registry.content.updateMatrixWorld(true); }
 }
 
-/** A copy of the set as it renders, with the figures where `shot` has them, for programs outside this page. */
-export function stageCopy(shot) {
+/** A copy of the set as it renders, with the figures where `shot` has them, for programs outside this page. `look`: dressed, as in a recording. */
+export function stageCopy(shot, look = false) {
   if (!registry.content) throw new Error('Scene not ready');
   return withFigures(shot, () => withSceneState(registry.content, () => {
-    hideHelpers(registry.content);
+    hideHelpers(registry.content, look);
+    if (look) registry.content.traverse((o) => { if (o.userData?.ground) o.visible = true; });
     const root = registry.content.clone(true), twin = new Map(), from = [], to = [];
     registry.content.traverse((o) => from.push(o)); root.traverse((o) => to.push(o));
     from.forEach((o, i) => twin.set(o, to[i]));
     const figures = {};
-    for (const a of shot.actors) { const e = registry.actors[a.id]; if (!a.hidden && e?.root && twin.has(e.root)) figures[a.id] = { root: twin.get(e.root), offset: twin.get(e.offset), joints: Object.fromEntries(Object.entries(e.joints).map(([n, o]) => [n, twin.get(o)]).filter(([, o]) => o)) }; }
+    for (const a of shot.actors) { const e = registry.actors[a.id]; if (!a.hidden && e?.root && twin.has(e.root)) figures[a.id] = { root: twin.get(e.root), offset: twin.get(e.offset), joints: Object.fromEntries(Object.entries(e.joints).map(([n, o]) => [n, twin.get(o)]).filter(([, o]) => o)),
+      ...(look ? { ...Object.fromEntries(['hem', 'tail', 'scarf'].map((k) => [k, twin.get(e[k])])), face: Object.fromEntries(['eyeR', 'eyeL', 'browR', 'browL'].map((k) => [k, twin.get(e.face?.[k])])) } : {}) }; }
     const pieces = Object.fromEntries(shot.props.map((p) => [p.id, twin.get(registry.props[p.id])]).filter(([, o]) => o));
-    const drop = to.filter((o) => o !== root && (!o.visible || o.isLight || o.isSprite || o.isLine));
+    const lamps = [];
+    if (look) registry.content.traverseVisible((o) => { if (o.isPointLight) lamps.push({ at: worldPos(o).toArray(), color: o.color.toArray(), power: o.intensity }); });
+    const drop = to.filter((o) => o !== root && (!o.visible || o.isLight || o.isSprite || o.isLine || o.isPoints || o.userData?.sky)); // the sky is a drawing only this page can make
     drop.forEach((o) => o.removeFromParent());
-    return { root, figures, pieces };
+    return { root, figures, pieces, lamps };
   }));
 }
 

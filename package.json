@@ -1,10 +1,31 @@
 {
   "name": "setterstage",
   "private": true,
-  "version": "0.7.1",
+  "version": "0.7.2",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "3D scene blocking + OpenPose posing + reference-driven AI frames and clips (local ComfyUI or cloud engines).",
+  "description": "3D animation studio and Claude animation skill: direct, act, light and cut short animated films on your own computer, by hand or with an AI agent (MCP).",
+  "keywords": [
+    "animation",
+    "3d-animation",
+    "animation-studio",
+    "claude-skill",
+    "agent-skills",
+    "mcp-server",
+    "blender",
+    "comfyui",
+    "threejs",
+    "storyboard",
+    "previs",
+    "filmmaking",
+    "ai-video"
+  ],
+  "homepage": "https://github.com/JUGGERNAUT1209/setterstage#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JUGGERNAUT1209/setterstage.git"
+  },
+  "bugs": "https://github.com/JUGGERNAUT1209/setterstage/issues",
   "scripts": {
     "dev": "concurrently -k -n server,web -c cyan,magenta \"node --watch server/index.js\" \"vite\"",
     "build": "vite build",

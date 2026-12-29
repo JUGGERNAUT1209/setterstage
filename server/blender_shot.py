@@ -45,8 +45,25 @@ def main():
     world.use_nodes = True
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg:
-        bg.inputs[0].default_value = (0.72, 0.74, 0.77, 1.0)
+        bg.inputs[0].default_value = (*job["light"].get("ambient", (0.72, 0.74, 0.77)), 1.0)
         bg.inputs[1].default_value = job["light"]["fill"]
+        if job["light"].get("sky"):  # the camera sees the colour of the sky, the set gets its light
+            nodes, links = world.node_tree.nodes, world.node_tree.links
+            seen, mix, path = (nodes.new("ShaderNode" + n) for n in ("Background", "MixShader", "LightPath"))
+            seen.inputs[0].default_value = (*job["light"]["sky"], 1.0)
+            out = next(n for n in nodes if n.type == "OUTPUT_WORLD")
+            links.new(path.outputs["Is Camera Ray"], mix.inputs[0])
+            links.new(bg.outputs[0], mix.inputs[1])
+            links.new(seen.outputs[0], mix.inputs[2])
+            links.new(mix.outputs[0], out.inputs["Surface"])
+    for i, lamp in enumerate(job["light"].get("lamps") or []):
+        x, y, z = lamp["at"]
+        o = bpy.data.objects.new(f"Lamp {i + 1}", bpy.data.lights.new(f"Lamp {i + 1}", "POINT"))
+        scene.collection.objects.link(o)
+        o.location = (x, -z, y)
+        o.data.energy = lamp["power"] * 39.5  # candela to Blender's watts: 4 * pi * pi
+        o.data.color = lamp["color"]
+        o.data.shadow_soft_size = 0.1
 
     r = scene.render
     r.resolution_x, r.resolution_y, r.resolution_percentage = job["width"], job["height"], 100

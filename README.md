@@ -38,7 +38,7 @@ The figures are simple and doll-like on purpose: the stage is for staging, actin
 Double-click **`SetterStage.bat`**. A copy made from the source sets itself up the first time, which needs [Node.js](https://nodejs.org) 22 or newer and takes a minute or two. Setter Stage opens in its own window. To stop it, choose **Quit Setter Stage** in the Project menu (top left). New here? Choose **Open a starter film** on the empty stage, or **Starter films** in the Project menu, then press **Make the film** at the top.
 
 - **Local GPU:** open **Engines** at the top of the app and choose **Start ComfyUI**. Setter Stage finds your ComfyUI install and runs it in the background. If the ComfyUI desktop app is already open, it is used as is. The same menu has **Free graphics memory** and **Stop ComfyUI**.
-- **Blender:** install it from blender.org. Setter Stage finds it by itself, or you can give its folder in **Settings → Blender**.
+- **Blender:** install it from blender.org. Setter Stage finds it in the usual place; if yours is somewhere else, give its folder in **Settings → Blender**.
 - **Higgsfield:** make a key at console.higgsfield.ai and paste the key ID and secret, joined by a colon, in **Settings → Higgsfield**. Higgsfield keeps files for 7 days, and on accounts that are not enterprise its terms let it train on what you send and make.
 - **fal.ai:** create an account at fal.ai, add credit and make an API key there. Paste the key in **Settings → fal.ai**. Setter Stage shows the price before each frame or clip. The key is encrypted for your Windows account and stays on this computer. Frames, references and prompts you generate with are sent to fal.ai, and uploaded pictures can be opened by anyone who has their link; Setter Stage asks fal.ai to delete them after one day.
 
@@ -101,7 +101,7 @@ The stage follows the working rules of animators and film crews, so a rough shot
 
 ### Blender
 
-The Camera tab can also hand the shot to Blender: **Render frame**, **Render move**, or **Open in Blender** to go on by hand. **Save as .glb** writes the set, figures, camera and movement for any 3D program, and does not need Blender. Renders show the stage's own figures and blocks, not finished characters.
+The Camera tab can also hand the shot to Blender: **Render frame**, **Render move**, or **Open in Blender** to go on by hand. **Save as .glb** writes the set, figures, camera and movement for any 3D program, and does not need Blender. The shot goes over as the stage shows it: with the shirt button on, dressed figures, the ground, the hour of the day and lit lamps; with it off, the plain figures. Film styles, clouds, stars and focus blur stay in Setter Stage, and a mouth keeps its first shape through a move. These are the stage's own doll-like figures, not finished characters.
 
 ### Checking a frame against your set
 
