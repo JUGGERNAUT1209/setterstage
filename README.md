@@ -148,7 +148,7 @@ Shortcuts: **1–4** pages · **W / E / R** move, rotate, scale · **C / F** cam
 | FLUX.2 [dev] | Local | Up to 9 sheets | Good | Strong likeness, looser poses. Non-commercial licence |
 | FLUX.2 [klein] 9B | Local | Up to 3 sheets | Good | Fast drafts |
 | Z-Image ControlNet | Local | Text only | Exact | Pose and layout studies |
-| Blender render | Local | None: plain figures | Exact | Clean renders of the stage, for guides and animatics |
+| Blender render | Local | None: the stage's own figures, dressed or plain | Exact | Clean renders of the stage, for guides and animatics |
 | Muse Image 2.0 | Higgsfield | Up to 9 sheets + guide | Not measured | Low cost |
 | Nano Banana and others | fal.ai | Up to 11 sheets + guide | Good | Nano Banana 2.1 is the strongest for character consistency |
 
