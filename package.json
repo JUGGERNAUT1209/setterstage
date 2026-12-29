@@ -1,7 +1,7 @@
 {
   "name": "setterstage",
   "private": true,
-  "version": "0.7.2",
+  "version": "0.8.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "description": "3D animation studio and Claude animation skill: direct, act, light and cut short animated films on your own computer, by hand or with an AI agent (MCP).",
