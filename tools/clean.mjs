@@ -2,25 +2,34 @@
 // nothing private leaves this folder.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 export const ROOT = path.resolve(import.meta.dirname, '..');
 export const publicReadme = ({ repo = false } = {}) => fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').replace(/\r\n/g, '\n').replace(/<!-- studio -->[\s\S]*?<!-- \/studio -->/g, '').replace(repo ? /<!-- \/?repo -->/g : /<!-- repo -->[\s\S]*?<!-- \/repo -->/g, '');
 
-/** The licences of everything that ships, bundled or not. → names of packages without a licence file */
+/** A package's own licence text, or the one kept in tools/licences for packages that ship without theirs. → text or null */
+export function licenceOf(from, name) {
+  const own = fs.readdirSync(from).find((f) => /^(licen[cs]e|copying)/i.test(f)), kept = path.join(ROOT, 'tools', 'licences', `${name.replace('/', '__')}.txt`);
+  return own ? fs.readFileSync(path.join(from, own), 'utf8').trim() : fs.existsSync(kept) ? fs.readFileSync(kept, 'utf8').trim() : null;
+}
+
+/** The licences of everything that ships, bundled or not. → names of packages without a licence text */
 export function writeLicences(OUT) {
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')).packages;
   const ff = path.join(ROOT, 'runtime', 'ffmpeg'), missing = [];
+  const node = spawnSync(path.join(ROOT, 'runtime', 'node.exe'), ['-v'], { encoding: 'utf8' }).stdout?.trim(), nodeText = path.join(ROOT, 'tools', 'licences', `node-${node}.txt`); // the one that ships, not the one running this
+  if (!fs.existsSync(nodeText)) missing.push(`Node.js ${node}`);
   const notes = ['Third-party software in Setter Stage', '',
     '='.repeat(78), 'FFmpeg  (LGPL-3.0-or-later), a separate program in runtime/ffmpeg, unmodified', '', fs.readFileSync(path.join(ff, 'SOURCE.txt'), 'utf8').trim(), '', fs.readFileSync(path.join(ff, 'LICENSE.txt'), 'utf8').trim(), '',
-    '='.repeat(78), 'Node.js  (MIT), runtime/node.exe, unmodified', '', `Copyright Node.js contributors. Its licence, with those of the libraries inside it: https://github.com/nodejs/node/blob/${process.version}/LICENSE`, '',
-    '='.repeat(78), 'EfficientDet-Lite0 people finder  (Apache-2.0), by Google', '', 'Not included. Setter Stage downloads it from Google when the user asks for the frame check.', ''];
+    '='.repeat(78), `Node.js ${node}  (MIT), runtime/node.exe, unmodified`, '', fs.existsSync(nodeText) ? fs.readFileSync(nodeText, 'utf8').trim() : `https://github.com/nodejs/node/blob/${node}/LICENSE`, '',
+    '='.repeat(78), 'EfficientDet-Lite2 people finder  (Apache-2.0), by Google', '', 'Not included. Setter Stage downloads it from Google when the user asks for the frame check.', ''];
   for (const [dir, v] of Object.entries(lock)) {
     const from = path.join(ROOT, dir);
     if (!dir || v.dev || v.optional || !fs.existsSync(from)) continue;
     const meta = JSON.parse(fs.readFileSync(path.join(from, 'package.json'), 'utf8'));
-    const file = fs.readdirSync(from).find((f) => /^(licen[cs]e|copying)/i.test(f));
-    if (!file) missing.push(meta.name);
-    notes.push('='.repeat(78), `${meta.name} ${meta.version}  (${v.license || meta.license || 'see its repository'})`, '', file ? fs.readFileSync(path.join(from, file), 'utf8').trim() : `No licence file is included in the package. ${meta.homepage || meta.repository?.url || ''}`, '');
+    const text = licenceOf(from, meta.name);
+    if (!text) missing.push(meta.name);
+    notes.push('='.repeat(78), `${meta.name} ${meta.version}  (${v.license || meta.license || 'see its repository'})`, '', text || `No licence file is included in the package. ${meta.homepage || meta.repository?.url || ''}`, '');
   }
   fs.writeFileSync(path.join(OUT, 'THIRD_PARTY_LICENSES.txt'), notes.join('\n'));
   return missing;

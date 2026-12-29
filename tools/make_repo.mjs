@@ -6,7 +6,7 @@ import { ROOT, publicReadme, privateThings } from './clean.mjs';
 
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, '..', 'setterstage-clean-source'));
 if (fs.existsSync(OUT)) { console.error(`${OUT} already exists. Move it away or pass another folder.`); process.exit(1); }
-for (const p of ['src', 'server', 'mcp', 'skills', 'test', 'public', 'docs', 'tools/clean.mjs', 'tools/make_release.mjs', 'tools/make_repo.mjs', 'tools/get_ffmpeg.mjs', 'index.html', 'vite.config.js', 'package.json', 'package-lock.json', 'SetterStage.bat', 'LICENSE']) if (fs.existsSync(path.join(ROOT, p))) fs.cpSync(path.join(ROOT, p), path.join(OUT, p), { recursive: true });
+for (const p of ['src', 'server', 'mcp', 'skills', 'test', 'public', 'docs', 'tools/clean.mjs', 'tools/make_release.mjs', 'tools/make_repo.mjs', 'tools/get_ffmpeg.mjs', 'tools/licences', 'index.html', 'vite.config.js', 'package.json', 'package-lock.json', 'SetterStage.bat', 'LICENSE']) if (fs.existsSync(path.join(ROOT, p))) fs.cpSync(path.join(ROOT, p), path.join(OUT, p), { recursive: true });
 fs.rmSync(path.join(OUT, 'server', 'magnificMcp.js'), { force: true }); // see make_release.mjs
 fs.writeFileSync(path.join(OUT, 'README.md'), publicReadme({ repo: true }).trimEnd() + '\n');
 fs.writeFileSync(path.join(OUT, '.gitignore'), 'node_modules\ndist\ndata\nruntime\n*.log\n.env\n');
