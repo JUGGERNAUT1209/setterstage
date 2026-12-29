@@ -198,7 +198,7 @@ Any AI agent or app that supports MCP can work on the project that is open: Clau
 - **As a Claude Code animation skill:** start Setter Stage, then open its folder in Claude Code and allow the `setterstage` server when it asks. The skill and the connection are already in the folder, and so is the [Blender film skill](#the-blender-film-skill).
 - **ChatGPT and Codex:** not tested. The ChatGPT website cannot use it, because it only connects to servers on the internet and this one runs on your computer. OpenAI's guide says Codex and the ChatGPT desktop app can start local MCP servers, so the setup below may work there.
 - **Connect:** press the sparkles button (top right), copy the setup and add it to your agent's MCP settings. `mcp/setterstage-mcp.js` is the server; it talks only to Setter Stage on this computer.
-- **Ask for a film**, with Setter Stage open: *"Make a noir film about a cook who has lost her knife."* The agent reads the guide in `skills/setterstage`, opens a new project, writes and blocks the shots, checks them, picks a style and makes the MP4. Agents that list prompts also show it as **A film from one sentence**. How good the film is depends on the agent, so expect to change things. The steps have been tested one by one, but not yet a whole film from a single sentence.
+- **Ask for a film**, with Setter Stage open: *"Make a noir film about a cook who has lost her knife."* The agent reads the guide in `skills/setterstage`, opens a new project, writes and blocks the shots, checks them, picks a style and makes the MP4. Agents that list prompts also show it as **A film from one sentence**. How good the film is depends on the agent, so expect to change things. In our one full test, an agent made a complete 44-second film of twelve shots this way. The story and the shots worked; it had no sound, and a dog built from simple shapes slid instead of walking.
 - **Ask for a shot:** *"Set up a new shot: two friends sit at the front desk, a third half asleep behind them. Low angle, light from the window on the left."*
 - **While the film records**, the agent has to wait, so that nothing changes in front of the camera.
 - **It can** read your library and shots, build and change the blocking, light, movement and end poses, render the stage, record a move, ask for frames and clips, look at results and leave notes on them, and edit the cut.
@@ -216,7 +216,7 @@ Any AI agent or app that supports MCP can work on the project that is open: Clau
 - **It stops for your yes** at the moodboard, at one finished still and at the rough film, before the long render.
 - **It is not one click.** The character, the place and the acting are made by hand for each story. Expect a few rounds of fixes, and about an hour of rendering for 10 seconds on an RTX 2070.
 
-You need Claude Code, [Blender](https://www.blender.org/download/), the free [MPFB](https://extensions.blender.org/add-ons/mpfb/) add-on, Python 3, FFmpeg and a graphics card. Open this folder in Claude Code, or copy `skills/blender-film` into `.claude/skills` in your user folder, then ask: *"Make a 10-second film about a postman who is afraid of a very small dog."* It was added after the 0.7.0 download, so take it from the source (**Code → Download ZIP**).
+You need Claude Code, [Blender](https://www.blender.org/download/), the free [MPFB](https://extensions.blender.org/add-ons/mpfb/) add-on, Python 3, FFmpeg and a graphics card. Open this folder in Claude Code, or copy `skills/blender-film` into `.claude/skills` in your user folder, then ask: *"Make a 10-second film about a postman who is afraid of a very small dog."*
 
 **[Full guide](docs/blender-film.md)**: setup, the stages, which skill to use when, what it cannot do, and the two example films.
 
@@ -249,7 +249,7 @@ Everything is in `data/` (change the location with the `SETTERSTAGE_DATA` enviro
 | `trash/` | Projects moved to the trash |
 | `comfyui.log` | Log of the ComfyUI that Setter Stage started |
 
-To move Setter Stage to another drive, copy the whole folder.
+To move Setter Stage to another drive, copy the whole folder. To update, unzip the new version beside the old one, quit Setter Stage and copy your old `data` folder into the new one.
 
 ## Changing the code
 

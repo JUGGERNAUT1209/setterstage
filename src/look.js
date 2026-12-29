@@ -24,7 +24,7 @@ export const COSTUME = {
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 5381);
 /** What a character wears. Anything not chosen is picked from their tag colour and id, so two people never look the same. */
 export function costumeOf(char) {
-  const h = hash(char?.id || char?.name || 'x'), pick = (l, n) => l[(h >> n) % l.length];
+  const h = hash(char?.id || char?.name || 'x'), pick = (l, n) => l[(h >>> n) % l.length];
   return { skin: pick(SKIN, 2), hair: pick(['short', 'bob', 'ponytail', 'short', 'curly', 'long'], 5), hairColor: pick(HAIR, 8), top: pick(['jumper', 'jacket', 'shirt', 'coat'], 11), topColor: char?.color || '#8a93a3', bottom: 'trousers', bottomColor: pick(['#2f3a4f', '#4b4238', '#3b3f46', '#5b4a5e'], 14), shoes: pick(['#2a2522', '#efe9df', '#5a3a28'], 17), hat: 'none', beard: 'none', accent: '#e8d9b8', scarf: false, glasses: false, ...(char?.costume || {}) };
 }
 

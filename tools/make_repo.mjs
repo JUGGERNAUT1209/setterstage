@@ -10,7 +10,7 @@ for (const p of ['src', 'server', 'mcp', 'skills', 'test', 'public', 'docs', 'to
 fs.rmSync(path.join(OUT, 'server', 'magnificMcp.js'), { force: true }); // see make_release.mjs
 fs.writeFileSync(path.join(OUT, 'README.md'), publicReadme({ repo: true }).trimEnd() + '\n');
 fs.writeFileSync(path.join(OUT, '.gitignore'), 'node_modules\ndist\ndata\nruntime\n*.log\n.env\n');
-fs.writeFileSync(path.join(OUT, '.gitattributes'), '* text=auto\n*.bat text eol=crlf\n');
+fs.writeFileSync(path.join(OUT, '.gitattributes'), '* text=auto eol=lf\n*.bat text eol=crlf\n');
 fs.writeFileSync(path.join(OUT, '.mcp.json'), JSON.stringify({ mcpServers: { setterstage: { command: 'node', args: ['mcp/setterstage-mcp.js'] } } }, null, 2) + '\n');
 fs.cpSync(path.join(ROOT, 'skills'), path.join(OUT, '.claude', 'skills'), { recursive: true }); // Claude Code finds it when the folder is opened
 const found = privateThings(OUT);

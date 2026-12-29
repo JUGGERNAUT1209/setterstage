@@ -137,3 +137,7 @@ test('eyes stay on a thing as well as on a person, also while it moves', () => {
   const s = { ...mk([who('a', 0, 0, 0, 'Stand', { watch: 'ball', beats: [{ id: 'x', at: 3.9, mood: 'happy' }] })], cam([0, 1.5, 4], [0, 1.2, 0])), props: [{ id: 'ball', shape: 'sphere', position: [-2, 1.4, 2], scale: [0.2, 0.2, 0.2], end: { position: [2, 1.4, 2] } }] };
   assert.ok(yaw(s, 0.02) < -0.5, yaw(s, 0.02)); assert.ok(yaw(s, 0.98) > 0.5, yaw(s, 0.98));
 });
+
+test('a figure nobody has dressed always gets a skin, hair and clothes', () => {
+  for (let i = 0; i < 500; i++) for (const [k, v] of Object.entries(costumeOf({ id: `c${i * 7919}x` }))) assert.notEqual(v, undefined, `${k} is missing for number ${i}`);
+});

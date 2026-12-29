@@ -30,11 +30,9 @@ It has only been run on one computer: Windows 10 with an RTX 2070.
 
 ## Install it
 
-**Only in this folder:** open the Setter Stage source folder in Claude Code. The skill is already there.
+**Only in this folder:** open the Setter Stage folder in Claude Code, either the Windows download (0.7.1 or newer) or the source. The skill is already there.
 
 **Everywhere:** copy the folder `skills/blender-film` into the `.claude/skills` folder of your user folder, so that you have `.claude/skills/blender-film/SKILL.md`, and start a new session.
-
-The Windows download of version 0.7.0 was made before this skill. Get the skill from the source: **Code → Download ZIP** on the project page.
 
 The first time, tell Claude where Blender and the MPFB zip are, or run it yourself:
 

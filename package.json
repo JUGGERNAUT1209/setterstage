@@ -1,7 +1,7 @@
 {
   "name": "setterstage",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.7.1",
   "license": "AGPL-3.0-only",
   "type": "module",
   "description": "3D scene blocking + OpenPose posing + reference-driven AI frames and clips (local ComfyUI or cloud engines).",
@@ -10,7 +10,7 @@
     "build": "vite build",
     "start": "vite build && node server/index.js",
     "mcp": "node mcp/setterstage-mcp.js",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.mjs\"",
     "release": "npm run build && node tools/make_release.mjs"
   },
   "dependencies": {
