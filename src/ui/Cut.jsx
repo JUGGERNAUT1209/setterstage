@@ -1,6 +1,6 @@
 // The Cut page: every shot in order on a timeline, with its pieces, joins, look and sound.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Eye, EyeOff, Maximize, Mic, Music, RotateCcw, Scissors, SkipBack, SkipForward, Trash2, Volume2, VolumeX } from 'lucide-react';
+import { AudioLines, ChevronLeft, ChevronRight, Download, Eye, EyeOff, Maximize, Mic, Music, RotateCcw, Scissors, SkipBack, SkipForward, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { useStore, useShot, cutItems, uid, ASPECTS } from '../store.js';
 import { api } from '../api.js';
 import { uploadRaw } from '../api.js';
@@ -10,6 +10,7 @@ import { patchPiece, removePiece, splitPiece, voiceEnd, MIN } from '../cutModel.
 import { DUCK, duckAt, fadeAt, LOOK_KEYS, lookMatrices, SPEEDS, svgMatrix, voiceSpans } from '../../server/cutMath.js';
 import { dragShot } from './Filmstrip.jsx';
 import { Field, FPS, Icon, IconButton, Thumb, Transport, fullScreen, keyTaken, takeSpace, timecode, NumBox } from './kit.jsx';
+import { freshSound, soundIsOld } from '../sound.js';
 
 const snap = (s) => Math.round(s * FPS) / FPS;
 const setCut = (id, patch, key) => useStore.getState().updateShotById(id, (s) => { s.cut = { ...(s.cut || {}), ...patch }; return s; }, key ? { key: `cut:${id}:${key}` } : undefined);
@@ -46,6 +47,7 @@ export function CutPage() {
   const muted = quiet || !!project.cutMuted;
   const music = project.cutAudio, voice = project.cutVoice || [];
   const spans = useMemo(() => voiceSpans(project.cutVoice, total), [project.cutVoice, total]);
+  const effects = project.cutEffects, fx = useRef();
   const track = useRef(), screen = useRef(), voices = useRef({});
   const [t, setT] = useState(() => {
     // open on the shot you were working on
@@ -101,6 +103,14 @@ export function CutPage() {
     if (playing && !over && el.paused) el.play().catch(() => {}); else if ((!playing || over) && !el.paused) el.pause();
   }, [t, playing, music, spans]); // eslint-disable-line
   useEffect(() => {
+    const el = fx.current;
+    if (!el) return;
+    el.volume = Math.min(1, Math.max(0, effects.gain ?? 1));
+    const over = Number.isFinite(el.duration) && t >= el.duration;
+    if (!over && Math.abs(el.currentTime - t) > (playing ? 0.12 : 0.02)) el.currentTime = t;
+    if (playing && !over && el.paused) el.play().catch(() => {}); else if ((!playing || over) && !el.paused) el.pause();
+  }, [t, playing, effects]); // eslint-disable-line
+  useEffect(() => {
     for (const v of voice) {
       const el = voices.current[v.id];
       if (!el) continue;
@@ -153,16 +163,17 @@ export function CutPage() {
         </div>
       </div>
       {music && <audio ref={track} src={music.url} preload="auto" muted={quiet} />}
+      {effects && <audio ref={fx} src={effects.url} preload="auto" muted={quiet} />}
       {voice.map((v) => <audio key={v.id} ref={(el) => { if (el) voices.current[v.id] = el; else delete voices.current[v.id]; }} src={v.url} preload="auto" muted={quiet} />)}
       <Transport t={t} total={total} playing={playing} onToggle={toggle} disabled={!live.length}
         before={<><IconButton icon={Scissors} label="Split at the playhead" shortcut="S" onClick={() => { setPlaying(false); splitHere(); }} disabled={!live.length} /><IconButton icon={SkipBack} label="Previous cut" onClick={() => step(-1)} disabled={!live.length} /></>}
         after={<><IconButton icon={SkipForward} label="Next cut" onClick={() => step(1)} disabled={!live.length} /><IconButton icon={quiet ? VolumeX : Volume2} label={quiet ? 'Unmute the monitor' : 'Mute the monitor. The export keeps its sound'} on={quiet} onClick={() => setQuiet((x) => !x)} /><IconButton icon={Maximize} label="Full screen" shortcut="F" onClick={() => fullScreen(screen.current)} /></>} />
-      <Timeline items={items} total={total} t={t} seek={(v) => { setPlaying(false); return seek(v); }} jump={jump} active={chosen(items, active, part)} music={music} voice={voice} draft={draft} setDraft={setDraft} />
+      <Timeline items={items} total={total} t={t} seek={(v) => { setPlaying(false); return seek(v); }} jump={jump} active={chosen(items, active, part)} music={music} voice={voice} effects={effects} draft={draft} setDraft={setDraft} />
     </div>
   );
 }
 
-function Timeline({ items, total, t, seek, jump, active, music, voice, draft, setDraft }) {
+function Timeline({ items, total, t, seek, jump, active, music, voice, effects, draft, setDraft }) {
   const lane = useRef();
   const [w, setW] = useState(900);
   const [zoom, setZoom] = useState(1);
@@ -262,6 +273,7 @@ function Timeline({ items, total, t, seek, jump, active, music, voice, draft, se
             <div key={v.id} className="voice" role="slider" tabIndex={0} aria-label={`Voice: ${v.name}`} aria-valuemin={0} aria-valuemax={Math.round(total)} aria-valuenow={+at.toFixed(2)} aria-valuetext={`starts at ${at.toFixed(1)} seconds`} title={`${v.name}, starts at ${at.toFixed(2)} s. Drag to move, or use the arrow keys`} style={{ left: at * px, width: Math.max(3, Math.min(v.duration, Math.max(0, total - at)) * px - 1) }}
               onPointerDown={(e) => slideVoice(e, v)} onKeyDown={(e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); placeVoice(v.id, (v.at || 0) + d * (e.shiftKey ? 1 : 1 / FPS), `voice:${v.id}`); } }}><Icon as={Mic} size={12} /><span>{v.name}</span></div>); })}</div>}
           {music && <div className="music" style={{ width: Math.max(3, Math.min(total, music.duration || total) * px - 1) }}><Icon as={Music} size={12} /><span>{music.name}</span></div>}
+          {effects && <div className="music effects" style={{ width: Math.max(3, Math.min(total, effects.duration || total) * px - 1) }}><Icon as={AudioLines} size={12} /><span>{effects.name}</span></div>}
           <div className="playhead" style={{ left: t * px }} />
         </div>
       </div>
@@ -358,13 +370,22 @@ export function CutPanel() {
       <h4>Music</h4>
       {music ? (
         <>
-          <div className="row"><Icon as={Music} size={14} /><span className="grow ellipsis" title={music.name}>{music.name}</span><IconButton icon={Trash2} size={14} label="Remove the music" onClick={() => setSound({ cutAudio: null }, 'Remove music')} /></div>
+          <div className="row"><Icon as={Music} size={14} /><span className="grow ellipsis" title={music.name}>{music.name}</span><IconButton icon={Trash2} size={14} label="Remove the music" onClick={() => setSound({ cutAudio: null, ...(music.made && project.cutSound ? { cutSound: project.cutEffects ? { ...project.cutSound, recipe: { ...project.cutSound.recipe, music: null } } : null } : {}) }, 'Remove music')} /></div>
           <label>Volume {Math.round((music.gain ?? 1) * 100)}%<input type="range" min={0} max={1} step={0.05} value={music.gain ?? 1} onChange={(e) => setSound({ cutAudio: { ...music, gain: +e.target.value } }, 'Music volume', 'cutAudio')} /></label>
           <label className="check"><input type="checkbox" checked={music.duck !== false} onChange={(e) => setSound({ cutAudio: { ...music, duck: e.target.checked } }, 'Music under voice')} />Drop to {DUCK.low * 100}% while the voice speaks</label>
           {music.duration && music.duration < total - 0.5 && <p className="hint">The music ends {seconds(total - music.duration)} before the picture does.</p>}
         </>
       ) : <div className="row"><button disabled={!!adding} onClick={() => file.current.click()}><Icon as={Music} size={14} />{adding === 'music' ? 'Adding…' : 'Add music…'}</button></div>}
       <input ref={file} type="file" hidden accept="audio/*,.mp3,.wav,.m4a" onChange={(e) => { if (e.target.files[0]) addMusic(e.target.files[0]); e.target.value = ''; }} />
+      {project.cutEffects && (
+        <>
+          <h4>Effects</h4>
+          <div className="row"><Icon as={AudioLines} size={14} /><span className="grow ellipsis" title={project.cutEffects.name}>{project.cutEffects.name}</span><IconButton icon={Trash2} size={14} label="Remove the effects" onClick={() => setSound({ cutEffects: null, cutSound: music?.made ? { ...project.cutSound, recipe: { ...project.cutSound?.recipe, effects: [], footsteps: false } } : null }, 'Remove effects')} /></div>
+          <label>Volume {Math.round((project.cutEffects.gain ?? 1) * 100)}%<input type="range" min={0} max={1.5} step={0.05} value={project.cutEffects.gain ?? 1} onChange={(e) => setSound({ cutEffects: { ...project.cutEffects, gain: +e.target.value } }, 'Effects volume', 'cutEffects')} /></label>
+        </>
+      )}
+      {soundIsOld(project) && <p className="hint">The sound was made for an earlier cut. Exporting brings it up to date. <button type="button" className="link" disabled={!!adding} onClick={() => add('sound', freshSound)}>{adding === 'sound' ? 'Making it…' : 'Do it now'}</button></p>}
+      {!music && !project.cutEffects && <p className="hint">A connected agent can write music and add footsteps and effects: ask it to make sound for the film.</p>}
       <h4>Sound</h4>
       <label className="check"><input type="checkbox" checked={!project.cutMuted} onChange={(e) => useStore.getState()._commit({ ...project, cutMuted: !e.target.checked }, { history: false })} />Keep the clips’ own sound</label>
       <label className="check" title="Sets the exported film to -14 LUFS, the level YouTube plays at"><input type="checkbox" checked={project.cutLevel !== false} onChange={(e) => setSound({ cutLevel: e.target.checked }, 'Loudness')} />Set the loudness for online video when exporting</label>

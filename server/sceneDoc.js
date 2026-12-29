@@ -128,7 +128,7 @@ set again if something is off. The user can change anything by hand at any time,
 current state again before you edit something you have not just made.
 
 A WHOLE FILM, free, from the stage: new_film (a project of its own, with the cast), set_scene for each shot, view_move and review_film,
-set_style (view_styles shows them side by side), then make_film with start true, and again without it until it is done.
+set_style (view_styles shows them side by side), then make_film with start true, and again without it until it is done. make_sound adds music, effects and footsteps to a film that has a draft.
 
 Making pictures: get_models lists what is set up. generate asks for a frame, an end frame or a clip.
 Free models on the user's computer start at once. Paid ones wait in Setter Stage until the user has

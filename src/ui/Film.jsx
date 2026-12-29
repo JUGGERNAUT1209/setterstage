@@ -120,7 +120,7 @@ export function FilmWindow({ onClose, onStyle }) {
             {n('skip') > 0 && <li><b>{s(n('skip'), 'shot')}</b> empty, left out</li>}
             {secs > 0 && <li>Length: about {secs < 100 ? `${Math.round(secs)} seconds` : mins(secs)}</li>}
             <li>Style: <button type="button" className="link" onClick={onStyle}>{styleName(project.filmStyle)}</button></li>
-            <li>Music: {project.cutAudio ? project.cutAudio.name : <>none. <button type="button" className="link" onClick={() => { setPage('cut'); onClose(); }}>Add some on the Cut page</button></>}</li>
+            <li>Music: {project.cutAudio ? project.cutAudio.name : <>none. <button type="button" className="link" onClick={() => { setPage('cut'); onClose(); }}>Add some on the Cut page</button></>}{project.cutEffects ? `. ${project.cutEffects.name} at ${Math.round((project.cutEffects.gain ?? 1) * 100)}%` : ''}</li>
           </ul>
           <Seg label="Quality" value={quality} onChange={setQuality} options={Object.entries(QUALITY).map(([k, v]) => [k, `${v.label}, ${v.lines}p`, k === 'draft' ? 'Quick, to check timing' : 'Smooth motion blur and soft focus'])} />
           {clips > 0 && <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Use finished clips where a shot has one ({clips})</label>}

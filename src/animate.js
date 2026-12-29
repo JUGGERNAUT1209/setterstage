@@ -404,6 +404,23 @@ function blinkAt(t, s0, seg) {
   return Math.max(turning, near((t + s0 * every) % every - every * 0.6));
 }
 
+/** Every foot that comes down in a shot: { t, p: where, run, g: how hard }. Walks and runs, and the landing of a jump. */
+export function footfalls(shot, secs) {
+  if (shot.acting === 'plain') return []; // plain figures slide
+  const out = [], style = styleOf(shot);
+  for (const a of shot.actors) {
+    if (a.hidden) continue;
+    const plan = planned(a, secs, style);
+    for (const s of plan.moves) if (s.go) for (const f of ['r', 'l']) for (const w of s.steps[f]) {
+      const far = (w.land - s.phase) * s.step; if (far <= 0 || far > s.L + 1e-3) continue; // landed before the first frame, or after the last
+      let lo = 0, hi = s.d; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (travel(s, m).x < far) lo = m; else hi = m; }
+      out.push({ t: s.t0 + hi, p: w.to.p.toArray(), run: s.run, g: s.run ? 1.25 : w.to.last ? 0.75 : 1 });
+    }
+    for (const x of plan.acts) if (x.name === 'Jump') for (const d of [0, 0.02]) out.push({ t: x.at + 0.66 * x.d + d, p: actorNow(a, Math.min(secs, x.at + x.d), secs, style).position, run: true, g: 1.4 });
+  }
+  return out.filter((x) => x.t < secs).sort((x, y) => x.t - y.t);
+}
+
 // ---------- who looks at whom ----------
 /** Turn head, neck and, when that is not enough, the chest toward a point in the world. */
 export function lookAtPoint(a, point, w = 1) {

@@ -18,6 +18,7 @@ import { addPlayblast } from './playblast.js';
 import { STYLES, DIALS, cleanSet, findStyle, styleName } from './filmstyles.js';
 import { filmState, lastFilm, makeFilm, QUALITY } from './makeFilm.js';
 import { applyCostumes } from './performSpec.js';
+import { soundIsOld } from './sound.js';
 import { TAG_COLORS, uid } from './store.js';
 
 const low = (s) => String(s ?? '').trim().toLowerCase();
@@ -142,6 +143,7 @@ export function getCut() {
     }),
     music: a ? { name: a.name, url: a.url, volume: a.gain ?? 1, dropUnderVoice: a.duck !== false } : null,
     voice: (project.cutVoice || []).map((v) => ({ name: v.name, url: v.url, at: v.at, seconds: v.duration, volume: v.gain ?? 1 })),
+    effects: project.cutEffects ? { name: project.cutEffects.name, volume: project.cutEffects.gain ?? 1 } : null, sound: project.cutSound ? { ...project.cutSound.recipe, beds: undefined, upToDate: !soundIsOld(project) } : null,
     evenLoudness: project.cutLevel !== false, clipSound: !project.cutMuted,
   };
 }
@@ -151,9 +153,10 @@ const lengthOf = (url) => new Promise((ok, no) => { if (!String(url).startsWith(
 export async function setCut(p) {
   const st = useStore.getState();
   const next = {};
-  if (p.music !== undefined) next.cutAudio = p.music === null ? null : { ...(st.project.cutAudio || {}), ...(p.music.url ? { url: p.music.url, name: p.music.name || 'Music', duration: await lengthOf(p.music.url) } : {}), ...(p.music.volume != null ? { gain: num(p.music.volume, 0, 1, 0.8) } : {}), ...(p.music.dropUnderVoice != null ? { duck: !!p.music.dropUnderVoice } : {}) };
+  if (p.music !== undefined) next.cutAudio = p.music === null ? null : { ...(st.project.cutAudio || {}), ...(p.music.url ? { url: p.music.url, name: p.music.name || 'Music', duration: await lengthOf(p.music.url) } : {}), ...(p.music.volume != null ? { gain: num(p.music.volume, 0, 1, 0.8) } : {}), ...(p.music.dropUnderVoice != null ? { duck: !!p.music.dropUnderVoice } : {}), ...(p.music.url ? { made: undefined } : {}) };
   if (next.cutAudio && !next.cutAudio.url) throw new Error('There is no music yet. Give its "url".');
   if (Array.isArray(p.voice)) { next.cutVoice = []; for (const v of p.voice) next.cutVoice.push({ id: Math.random().toString(36).slice(2, 10), url: v.url, name: v.name || 'Voice', at: num(v.at, 0, 36000, 0), duration: await lengthOf(v.url), gain: num(v.volume, 0, 2, 1) }); }
+  if (p.effectsVolume != null) { if (!st.project.cutEffects) throw new Error('There are no sound effects yet. Make them with make_sound.'); next.cutEffects = { ...st.project.cutEffects, gain: num(p.effectsVolume, 0, 1.5, 1) }; }
   if (p.evenLoudness != null) next.cutLevel = !!p.evenLoudness;
   const edits = new Map((p.shots || []).map((e) => [findShot(e.shot).id, e]));
   const shots = st.project.shots.map((s) => {

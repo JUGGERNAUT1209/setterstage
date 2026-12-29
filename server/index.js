@@ -9,7 +9,8 @@ import {
   getSettings, publicSettings, saveSettings, PUBLIC_DIRS, extFor, publicPath,
 } from './storage.js';
 import { FALLBACK_VIDEO_MODELS, normalizeVideoModel, planVideo } from './videoModels.js';
-import { renderCut, encodeFrames, ffmpegPath } from './cut.js';
+import { renderCut, encodeFrames, ffmpegPath, samplesOf } from './cut.js';
+import { soundInfo, soundJob } from './sound.js';
 import * as comfy from './comfy.js';
 import * as comfyProc from './comfyProcess.js';
 import * as fal from './fal.js';
@@ -757,6 +758,20 @@ app.post('/api/finder/install', wrap(async (req, res) => {
 }));
 
 app.get('/api/cut/info', wrap(async (req, res) => res.json({ ffmpeg: !!(await ffmpegPath()) })));
+// Music, effects and footsteps, made here from a recipe laid out in seconds. See sound.js.
+app.get('/api/sound/info', (req, res) => res.json(soundInfo()));
+app.post('/api/sound', wrap(async (req, res) => {
+  const { seconds, music, effects = [], steps = [], marks = [0] } = req.body, bad = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
+  if (!(seconds > 0.2)) bad('The film has no length yet.');
+  if (seconds > 300) bad('Sound can be made for films of up to 5 minutes.');
+  if (![effects, steps, marks].every(Array.isArray) || effects.length > 200 || steps.length > 5000 || marks.length > 500) bad('That is too much for one sound track.');
+  if (!marks.length || !marks.every(Number.isFinite) || [...effects.map((e) => e?.at), ...steps.flatMap((s) => [s?.t, s?.g, s?.pan])].some((x) => !Number.isFinite(x))) bad('Every sound needs a time in seconds.');
+  const ready = [];
+  for (const e of effects) ready.push(e.file ? { ...e, pcm: await samplesOf(publicPath(e.file)) } : e);
+  const made = await soundJob({ seconds, music, effects: ready, steps, marks }), id = uid(), keep = (buf, name) => (buf ? saveBuffer('uploads', buf, 'wav', `${name}_${id}`).url : null);
+  res.json({ music: keep(made.music, 'score'), effects: keep(made.effects, 'effects'), levels: made.levels });
+}));
+
 app.post('/api/cut/render', wrap(async (req, res) => {
   const job = newJob({ backend: 'ffmpeg', pipeline: 'cut' }, { projectId: req.body.projectId, shotId: 'cuts' });
   res.json({ jobId: job.id });

@@ -44,10 +44,10 @@ const STEREO = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo'
  * untagged: the clip does not say which colours it uses, so read it the way the browser's preview does.
  * (pure, so it can be tested). `dur` is time on the timeline; `mix` dissolves from the item before,
  * which runs on underneath, so nothing changes length.
- * audio: keep the clips' own sound. music: { file, gain, duck }. voice: [{ file, at, duration, gain }].
+ * audio: keep the clips' own sound. music: { file, gain, duck }. voice: [{ file, at, duration, gain }]. effects: { file, gain }.
  * level: bring the finished sound to the loudness online players expect.
  */
-export function cutArgs(items, { width, height, fps, audio, music, voice = [], level }, hasAudio, outFile, venc = ENCODERS('12M')[0]) {
+export function cutArgs(items, { width, height, fps, audio, music, voice = [], effects, level }, hasAudio, outFile, venc = ENCODERS('12M')[0]) {
   const args = ['-y', '-hide_banner'], chains = [];
   let n = 0, total = 0, acc = null, group = [];
   const starts = items.map((it) => { const at = total; total += Math.max(0.1, +it.dur || 3); return at; });
@@ -105,6 +105,11 @@ export function cutArgs(items, { width, height, fps, audio, music, voice = [], l
     chains.push(`[${n++}:a]${STEREO},volume=${Math.min(2, Math.max(0, Number.isFinite(+x.gain) ? +x.gain : 1))},adelay=${Math.round((x.at || 0) * 1000)}:all=1,apad=whole_dur=${n3(total)},atrim=duration=${n3(total)}[voice${i}]`);
     beds.push(`[voice${i}]`);
   });
+  if (effects) {
+    args.push('-i', effects.file);
+    chains.push(`[${n++}:a]${STEREO},volume=${Math.min(2, Math.max(0, Number.isFinite(+effects.gain) ? +effects.gain : 1))},apad=whole_dur=${n3(total)},atrim=duration=${n3(total)}[effects]`);
+    beds.push('[effects]');
+  }
   const sound = beds.length > 0;
   if (sound) {
     const last = `${level ? 'loudnorm=I=-14:TP=-1.5:LRA=11,' : ''}alimiter=limit=0.95:level=false,${STEREO},atrim=duration=${n3(total)}[a]`;
@@ -116,7 +121,18 @@ export function cutArgs(items, { width, height, fps, audio, music, voice = [], l
   return { args, total };
 }
 
-export async function renderCut(job, { projectId, name, items, width, height, fps, audio, music, voice, level }) {
+/**
+ * Set a finished film to the loudness online players expect with one steady change of volume. (loudnorm in a single
+ * pass turns quiet scenes up as it goes, which flattens the film.) The picture is copied as it is.
+ */
+export async function evenLoudness(ff, from, to, target = -14) {
+  const said = (await run(ff, ['-hide_banner', '-nostats', '-i', from, '-map', '0:a', '-af', 'ebur128', '-f', 'null', '-'])).text, now = +/Integrated loudness:\s+I:\s+(-?[\d.]+) LUFS/.exec(said)?.[1];
+  const db = Number.isFinite(now) && now > -60 ? Math.min(30, target - now) : 0;
+  const r = await run(ff, ['-y', '-v', 'error', '-i', from, '-map', '0:v', '-map', '0:a', '-c:v', 'copy', '-af', `volume=${db.toFixed(2)}dB,alimiter=limit=0.84:level=false`, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', to]);
+  if (!r.ok) throw new Error(`ffmpeg stopped: ${r.text.trim().split(/\r?\n/).slice(-3).join(' ')}`);
+}
+
+export async function renderCut(job, { projectId, name, items, width, height, fps, audio, music, voice, effects, level }) {
   const ff = await ffmpegPath();
   if (!ff) throw new Error('The video exporter (ffmpeg) is missing from the runtime folder. Run tools/get_ffmpeg.mjs, or install ffmpeg.');
   if (!items?.length) throw new Error('The cut is empty.');
@@ -124,6 +140,8 @@ export async function renderCut(job, { projectId, name, items, width, height, fp
   for (const it of list) if (!fs.existsSync(it.file)) throw new Error(`Missing file: ${it.url}`);
   const track = music?.url ? { file: publicPath(music.url), gain: music.gain, duck: music.duck } : null;
   if (track && !fs.existsSync(track.file)) throw new Error('The music track is missing from the data folder. Add it again.');
+  const fx = effects?.url ? { file: publicPath(effects.url), gain: effects.gain } : null;
+  if (fx && !fs.existsSync(fx.file)) throw new Error('The sound effects are missing from the data folder. Remove them on the Cut page, or have them made again.');
   const voices = (voice || []).map((v) => ({ file: publicPath(v.url), at: Math.max(0, +v.at || 0), duration: +v.duration || 0, gain: v.gain }));
   if (voices.some((v) => !fs.existsSync(v.file))) throw new Error('A voice clip is missing from the data folder. Add it again.');
   const hasAudio = await Promise.all(list.map(async (it) => {
@@ -138,7 +156,10 @@ export async function renderCut(job, { projectId, name, items, width, height, fp
   const even = (v, d) => Math.max(2, Math.round((+v || d) / 2) * 2);
   const size = { width: even(width, 1920), height: even(height, 1080), fps: Math.min(60, Math.max(12, +fps || 24)) };
   const venc = ENCODERS(`${Math.round(Math.min(40, Math.max(3, size.width * size.height * size.fps * 0.32 / 1e6)))}M`)[await pickEncoder(ff)];
-  const { args, total } = cutArgs(list, { ...size, audio, music: track, voice: voices, level }, hasAudio, path.join(dir, file), venc);
+  const final = path.join(dir, file), first = path.join(dir, `${file}.part.mkv`);
+  const { args, total } = cutArgs(list, { ...size, audio, music: track, voice: voices, effects: fx }, hasAudio, final, venc);
+  const two = level && args.includes('[a]'); // sound to set: write it uncompressed first
+  if (two) { args[args.indexOf('aac')] = 'pcm_s16le'; args.splice(args.indexOf('-b:a'), 2); args.splice(args.indexOf('-movflags'), 2); args[args.length - 1] = first; }
   await new Promise((resolve, reject) => {
     const p = spawn(ff, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
     job.kill = () => p.kill();
@@ -150,8 +171,17 @@ export async function renderCut(job, { projectId, name, items, width, height, fp
     });
     p.on('error', reject);
     p.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg stopped: ${tail.trim().split(/\r?\n/).slice(-3).join(' ')}`))));
-  });
+  }).then(() => two && job.status !== 'error' && evenLoudness(ff, first, final)).finally(() => two && fs.rmSync(first, { force: true, maxRetries: 5, retryDelay: 100 }));
   return `/files/outputs/${path.basename(path.dirname(dir))}/cuts/${file}`;
+}
+
+/** A sound file as interleaved stereo samples at 44.1 kHz, up to five minutes of it. */
+export async function samplesOf(file) {
+  if (!fs.existsSync(file)) throw Object.assign(new Error('A sound file is missing from the data folder. Upload it again.'), { status: 400 });
+  const ff = await ffmpegPath(); if (!ff) throw new Error('The video exporter (ffmpeg) is missing from the runtime folder, so the sound file cannot be read.');
+  const parts = [], p = spawn(ff, ['-v', 'error', '-t', '300', '-i', file, '-vn', '-ac', '2', '-ar', '44100', '-f', 'f32le', '-'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }); p.stdout.on('data', (d) => parts.push(d));
+  await new Promise((ok, no) => { p.once('error', no); p.once('close', (c) => (c ? no(Object.assign(new Error('That sound file could not be read. Try MP3, WAV or M4A.'), { status: 400 })) : ok())); });
+  const all = Buffer.concat(parts), out = new Float32Array(all.length >> 2); Buffer.from(out.buffer).set(all.subarray(0, out.length * 4)); return out;
 }
 
 /** Pictures (JPEG data URLs, or files on disk) → one silent MP4 in the project's outputs. */

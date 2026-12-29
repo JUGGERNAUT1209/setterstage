@@ -113,7 +113,8 @@ Each shot uses its starred clip, else its newest clip, else its still, so an unf
 
 - **Trim and order.** Drag a clip to move it and its edges to trim; **Esc** cancels. Edges also move with the arrow keys (one frame, with **Shift** one second). **S** splits at the playhead and **Delete** removes a piece.
 - **Each shot** has speed, dissolve, fades, colour and clip volume.
-- **Sound.** Music and voice have their own tracks. Drag voice clips to place them; the music drops while the voice speaks. The export can set the loudness for online video.
+- **Sound.** Music and voice have their own tracks. Drag voice clips to place them; the music drops while the voice speaks. The export can set the loudness for online video, with one steady change that keeps quiet scenes quiet.
+- **Sound from an agent.** A connected agent can make a score in nine moods that turns where the picture does, background sounds (wind, rain, city…), effects (doors, a phone, a train…) and footsteps read from the acting. It is calculated on your computer, so it is free and needs no downloads. It is a sketch of a sound track, not recorded instruments, and it cannot make speech. It appears as **Music** and **Effects** on the Cut page, with a volume each, and follows the cut when you change it. An agent can also bring in sound files from your computer. Films up to 5 minutes.
 - **Export MP4** uses the FFmpeg in `runtime/ffmpeg`, or one installed on your computer. Earlier exports are listed under the Export button.
 
 ### Posing

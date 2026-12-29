@@ -6,7 +6,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { soundInfo } from '../server/sound.js';
 
 const BASE = process.env.SETTERSTAGE_URL || 'http://127.0.0.1:3001';
 
@@ -136,7 +138,25 @@ tool('set_cut', 'Change the edit', 'Changes only what you give; one undo step. T
   })).optional(),
   music: z.object({ url: z.string().optional(), name: z.string().optional(), volume: z.number().optional(), dropUnderVoice: z.boolean().optional() }).nullable().optional(),
   voice: z.array(z.object({ url: z.string(), name: z.string().optional(), at: z.number(), volume: z.number().optional() })).optional().describe('Replaces the whole voice track'),
+  effectsVolume: z.number().optional().describe('0 to 1.5, for the whole effects track made by make_sound'),
   evenLoudness: z.boolean().optional(),
 }, false);
+const S = soundInfo(), inShot = { shot: z.string().optional().describe('Shot code or name. "at" then counts from the start of that shot, and the sound follows it when the cut changes'), at: z.number().optional().describe('Seconds') };
+tool('make_sound', 'Make music, effects and footsteps', `Free, made on the user's computer: a score that turns where the picture does, sounds of the place, single effects, and footsteps taken from the acting. Needs a draft of the film first (make_film). Parts you leave out stay as they were, so call it again to change one thing; the "effects" list replaces the one before. It cannot make speech. Read the answer: it says what is heard in each shot and how loud.`, {
+  music: z.object({
+    mood: z.enum(S.moods), tempo: z.number().optional().describe('Beats a minute; each mood has its own'), key: z.string().optional().describe('Home note such as "D4"'), lead: z.enum(S.instruments).optional().describe('Who plays the tune'), variation: z.number().int().optional().describe('Another number gives another tune'),
+    sections: z.array(z.object({ ...inShot, feel: z.enum(S.feels).optional().describe('How strongly it plays from here on'), mood: z.enum(S.moods).optional(), tempo: z.number().optional(), lead: z.enum(S.instruments).optional() })).optional().describe('Where the music changes. Put them on the turns of the story, and use silence'),
+    notes: z.array(z.object({ ...inShot, note: z.string().describe('Such as "F#4"'), seconds: z.number().optional(), instrument: z.enum(S.instruments).optional(), volume: z.number().optional() })).optional().describe('Notes of your own on top, for a theme or an accent'),
+  }).nullable().optional().describe('null takes the music out'),
+  effects: z.array(z.object({ ...inShot, sound: z.enum(S.effects).optional(), file: z.string().optional().describe('A /files/ address from upload_sound, in place of "sound"'), seconds: z.number().optional().describe('How long. Left out, a background sound lasts to the end of its shot, or of the film when no shot is given'), volume: z.number().optional().describe('1 is normal, 2 the most'), pan: z.number().optional().describe('-1 left to 1 right') })).optional().describe(`Background sounds: ${S.beds.join(', ')}. The others happen once.`),
+  footsteps: z.union([z.boolean(), z.enum(S.surfaces)]).optional().describe('true takes the floor from the backdrop'), footstepVolume: z.number().optional(),
+  replaceMusic: z.boolean().optional().describe('Only when the user agreed to lose music they chose themselves'),
+}, false);
+tool('upload_sound', 'Bring in a sound file', 'Copies an MP3, WAV or M4A from the user\'s computer into the project folder and returns its address. Use it for a voice, a song or an effect made elsewhere: put the address in set_cut (voice, music) or in make_sound (effects, "file").', { path: z.string().describe('Full path of the file') }, false, async ({ path: file }) => {
+  const type = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' }[path.extname(file).toLowerCase()]; if (!type) throw new Error('Only MP3, WAV and M4A files can be brought in.');
+  if (!fs.existsSync(file)) throw new Error(`There is no file at ${file}`); if (fs.statSync(file).size > 2e8) throw new Error('That file is over 200 MB.');
+  const r = await fetch(`${BASE}/api/upload-raw?name=${encodeURIComponent(path.basename(file))}`, { method: 'POST', headers: { 'content-type': type }, body: fs.readFileSync(file) }).catch(() => { throw new Error('Setter Stage is not running. Ask the user to start it, then try again.'); }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Setter Stage error (HTTP ${r.status})`); return text(j);
+});
 
 await server.connect(new StdioServerTransport());

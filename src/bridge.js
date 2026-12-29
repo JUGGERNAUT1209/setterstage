@@ -9,6 +9,7 @@ import { registry } from './scene/registry.js';
 import { shotAt } from './staging.js';
 import { recording } from './playblast.js';
 import * as agent from './agent.js';
+import { makeSound } from './sound.js';
 
 const WHILE_RECORDING = new Set(['get_context', 'get_models', 'check_request', 'get_results', 'view_frame', 'make_film', 'get_cut']);
 async function handle(cmd) {
@@ -74,6 +75,7 @@ async function handle(cmd) {
     case 'make_film': return agent.film(p);
     case 'get_cut': return agent.getCut();
     case 'set_cut': return agent.setCut(p);
+    case 'make_sound': { const r = await makeSound(p); useStore.getState().notify(`${who} made sound for the film. Play it on the Cut page.`, 'info', { label: 'Undo', run: () => useStore.getState().undo() }); return r; }
     default: throw new Error(`Unknown command ${cmd.type}`);
   }
 }

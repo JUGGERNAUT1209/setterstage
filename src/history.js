@@ -56,6 +56,7 @@ export function describe(before, after) {
   if (!same(before.scenes, after.scenes)) return 'Scenes';
   if (!same(before.cutAudio, after.cutAudio)) return 'Music';
   if (!same(before.cutVoice, after.cutVoice)) return 'Voice';
+  if (!same(before.cutEffects, after.cutEffects)) return 'Sound effects';
   if (!same(before.cutLevel, after.cutLevel)) return 'Loudness';
   if (a.some((s, i) => s.id !== b[i].id)) return 'Move shot';
   const i = a.findIndex((s, n) => s !== b[n] && !same(s, b[n]));

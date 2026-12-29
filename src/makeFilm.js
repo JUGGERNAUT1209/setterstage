@@ -8,6 +8,7 @@ import { trackJob, jobsStore, cancelJob } from './jobs.js';
 import { swapMedia, forExport } from './cutModel.js';
 import { secsOf } from './staging.js';
 import { stage } from './agent.js';
+import { freshSound } from './sound.js';
 
 export const QUALITY = { draft: { label: 'Draft', edge: 960, samples: 6, lines: 540 }, full: { label: 'Full', edge: 1920, samples: 32, lines: 1080 } };
 const PICTURE = ['actors', 'props', 'camera', 'camB', 'camFrom', 'camTo', 'aspect', 'light', 'acting', 'onTwos', 'follow', 'handheld', 'focus', 'focusOn', 'backdrop', 'floor'];
@@ -33,11 +34,12 @@ export function filmPlan({ project, library }, { quality = 'full', mine = true }
 
 /** Export the cut as it stands. Resolves to the record of the export, which goes on by itself. */
 export async function exportCut({ lines = 1080, fps = 24 } = {}) {
+  await freshSound().catch((e) => useStore.getState().notify(`The sound could not be brought up to date with the cut, so the earlier one is used: ${e.message}`, 'error'));
   const { project } = useStore.getState(), live = cutItems(project).filter((i) => !i.skip);
   if (!live.length) throw new Error('There is nothing in the cut yet');
   const a = ASPECTS[live[0].shot.aspect] || 16 / 9, music = project.cutAudio;
   const { jobId } = await api.post('/api/cut/render', {
-    projectId: project.id, name: project.name, fps, audio: !project.cutMuted, music: music ? { url: music.url, gain: music.gain, duck: music.duck } : null, voice: project.cutVoice || [], level: project.cutLevel !== false,
+    projectId: project.id, name: project.name, fps, audio: !project.cutMuted, music: music ? { url: music.url, gain: music.gain, duck: music.duck } : null, voice: project.cutVoice || [], effects: project.cutEffects ? { url: project.cutEffects.url, gain: project.cutEffects.gain } : null, level: project.cutLevel !== false,
     width: a >= 1 ? Math.round(lines * a) : lines, height: a >= 1 ? lines : Math.round(lines / a), items: live.map(forExport),
   });
   const rec = { id: jobId, cut: true, projectId: project.id, shotId: 'cuts', shotName: project.name, pipeline: 'Export' };

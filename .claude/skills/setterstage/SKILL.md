@@ -17,7 +17,7 @@ Setter Stage must be open. If a call says its window is not open, ask the user t
 ## Story
 
 - One want, one obstacle, one turn, one last picture. Twenty to forty seconds, five to ten shots.
-- Two people at most in a first film. Tell it with looks, distance and objects. Everybody in it, animals too, has to be a person or something you can build from set pieces and plain shapes; built things slide, they do not walk, so keep them still or hide their feet. There is no dialogue unless the user brings voice recordings.
+- Two people at most in a first film. Tell it with looks, distance and objects. Everybody in it, animals too, has to be a person or something you can build from set pieces and plain shapes; built things slide, they do not walk, so keep them still or hide their feet. There is no dialogue unless the user brings voice recordings (`upload_sound`, then `voice` in `set_cut`).
 - Give one object a job: a suitcase, a phone, an umbrella. Let the ending use it.
 - Before you build, write one line per shot: size, who, what changes, seconds. If nothing changes in a shot, cut it.
 
@@ -45,8 +45,22 @@ Good acting: cause, thought (eyes first), action, held pose. One idea at a time.
 ## Make it
 
 1. `make_film` with `start: true, quality: "draft"`. Call it again without `start` every 20 to 30 seconds until it is done.
-2. Check the timing with `get_cut`. Then `make_film` with `quality: "full"`. Shots that have not changed are not recorded again.
-3. Tell the user where the film is, that it is silent unless they add music or voice on the Cut page, what you chose for them, and one thing you would try next.
+2. Check the timing with `get_cut`.
+3. `make_sound`, as below.
+4. `make_film` with `quality: "full"`. Shots that have not changed are not recorded again, and sound made with `make_sound` follows the cut by itself.
+5. Tell the user where the film is, what you chose for them, that you cannot hear the sound yourself, and one thing you would try next. Ask them to listen.
+
+## Sound
+
+`make_sound` writes a score and lays in effects and footsteps, free, from arithmetic. It is a sketch of a sound track, good enough to feel the film, not an orchestra. Think like a sound editor:
+
+- **Place first.** One background sound for the whole film or scene (`wind`, `city`, `room tone`), at normal volume. A cut without one sounds like a hole.
+- **Then what is seen.** Give a sound to each thing that visibly happens and matters: the door, the phone, the suitcase put down. Time it with `at` from the start of its shot; `view_move` shows the second. Two to six for a short film. Leave the rest alone.
+- **Footsteps** with `footsteps: true`. They are read from the acting, so they always land.
+- **Music last, and less than you think.** One mood. Start `quiet`, place a section on the turn of the story, and give the most important moment `silence` or `full`, not both. Let it end `quiet` or `fading`. If the story turns dark or bright, change `mood` there.
+- Read the answer. Music and effects within 3 dB of each other fight; when an effect tells the story, make the music quieter there. A shot at about -90 dB on both is dead silent: mean it or fix it.
+- To change one thing, call it again with only that part. If the tune is wrong, change `variation` before you change the mood.
+- If the user has music of their own, keep it and make only effects and footsteps. For real recordings or a voice, bring files with `upload_sound`.
 
 ## Do not
 

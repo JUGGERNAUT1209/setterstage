@@ -1,0 +1,3 @@
+// One person who walks across the picture, for the sound tests.
+const still = (offset = [0, 0, 0]) => ({ offset, joints: Object.fromEntries(['hips', 'spine', 'chest', 'neck', 'head', ...['r', 'l'].flatMap((s) => ['shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle'].map((j) => `${s}_${j}`))].map((j) => [j, [0, 0, 0]])) });
+export const footIn = { secs: 5, shot: { acting: 'natural', props: [], camera: { position: [0, 1.5, 6], target: [0, 1, 0], fov: 40 }, actors: [{ id: 'a', height: 1.7, position: [-2.5, 0, 0], rotationY: Math.PI / 2, pose: still(), mood: 'neutral', beats: [{ at: 0.5, position: [2, 0, 0] }] }] } };
